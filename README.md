@@ -1,219 +1,211 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/banner-dark.svg">
-    <img alt="GreenLens — built from zero" src=".github/banner-light.svg" width="100%">
-  </picture>
+<div align="center">
+
+<img src="assets/banner.svg" alt="Verdant — leaf disease classifier" width="100%">
+
+# Verdant
+
+**A native desktop app that identifies plant diseases from leaf images and shows cited treatment guidance.**
+
+<p>
+  <img alt="Rust 2021" src="https://img.shields.io/badge/RUST-2021-dea584?style=for-the-badge&logo=rust&logoColor=white&labelColor=05070a">
+  <img alt="TensorFlow 2.21" src="https://img.shields.io/badge/TENSORFLOW-2.21-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white&labelColor=05070a">
+  <img alt="Tests: 7 cargo + 9 pytest" src="https://img.shields.io/badge/TESTS-7_CARGO_%2B_9_PYTEST-39c5cf?style=for-the-badge&labelColor=05070a">
+  <img alt="License MIT" src="https://img.shields.io/badge/LICENSE-MIT-2ea043?style=for-the-badge&labelColor=05070a">
+  <img alt="CI" src="https://github.com/Sifr-Dev/GreenLens/actions/workflows/ci.yml/badge.svg">
 </p>
 
-# GreenLens
+</div>
 
-GreenLens is a native desktop application that identifies plant diseases from
-leaf images. A convolutional classifier built from a VGG16 backbone (TensorFlow
-/ Keras, ImageNet transfer learning) runs in a local Python inference process;
-a Rust desktop front end built with egui opens an image, sends it to the
-worker, and displays the ranked class predictions with their probabilities.
+> Verdant (formerly `GreenLens`) keeps the UI and the model in different
+> processes: egui on one side, a long-lived TensorFlow worker on the other,
+> talking one JSON object per line.
 
-![GreenLens classifying a potato leaf as late blight](assets/screenshot.png)
+## What it is
 
-## How it works
+Verdant is a Rust desktop application (egui/eframe, OpenGL) that opens a leaf
+image, sends it to a local Python inference process, and displays ranked class
+probabilities with inference time and live worker state. Every prediction is
+joined to a committed SQLite database of disease guidance with institutional
+sources. There is no browser and no web server.
 
-- The window is a native egui/eframe application (OpenGL), there is no browser
-  and no web server involved.
-- The model lives in a separate long-lived Python process that speaks a small
-  JSON-lines protocol over stdin/stdout. Loading the model and running
-  inference never block the UI thread, and a crashed or misbehaving worker is
-  reported in the window instead of taking the app down.
-- Results are shown as a confidence gauge plus ranked candidates, together
-  with the inference time and the live worker state (loading, ready, failed).
-- Every prediction carries disease guidance looked up in a committed SQLite
-  database: what the disease is, how to recognize and fight it, notes for
-  Egypt, and the sources the advice comes from.
-- An image can be picked with the "Open image" button or handed to the app
-  directly on the command line: `greenlens path/to/leaf.jpg`.
+The crate, binary and data paths keep their original name, `greenlens`; the
+product name is Verdant and the repository is still `Sifr-Dev/GreenLens`. The
+window title now reads Verdant.
 
-## Model
+![Verdant classifying a potato leaf as late blight](assets/screenshot.png)
 
-- Backbone: VGG16 with ImageNet weights, `include_top=False`. On top sit a
-  global average pooling layer and a small head (dense 256, dropout 0.3,
-  L2 1e-4, softmax over the classes).
-- Training is two-staged: first the head is trained with the whole backbone
-  frozen (10 epochs, Adam 1e-3), then `block5` is unfrozen and fine-tuned at a
-  low learning rate (6 epochs, Adam 1e-5). Batch size 32, balanced class
-  weights, `mixed_float16`, and light augmentation (horizontal flip, small
-  rotation and zoom) during training only.
-- Data: 15 crop disease classes from the PlantVillage dataset, 20,624 images
-  after dropping exact duplicates. A stratified 70/15/15 split (seed 42) is
-  recorded in `data/processed/manifest.json`.
-- Held-out test split (3,095 images): **95.5% accuracy, macro F1 0.95**.
-  Per-class precision/recall and the confusion matrix are in
-  `artifacts/test_report.json` and `artifacts/confusion_matrix.png`.
-- Caveat: PlantVillage is lab-style single-leaf photography and contains
-  visually near-duplicate photos beyond the exact copies we drop, so the score
-  describes controlled images, not real field conditions. Expanding training
-  data with more diverse images (field photos, varied lighting and backgrounds)
-  is future work.
+## Current capabilities
 
-Classes, grouped by crop: Pepper bell (bacterial spot, healthy); Potato (early
-blight, late blight, healthy); Tomato (bacterial spot, early blight, late
-blight, leaf mold, Septoria leaf spot, spider mites, target spot, yellow leaf
-curl virus, mosaic virus, healthy).
+- **Native window, no browser** — eframe/egui with an OpenGL backend
+  (`src/app.rs`, `src/main.rs`).
+- **Long-lived worker process** — JSON-lines over stdin/stdout; model loading and
+  inference never block the UI thread, and a crashed or silent worker is
+  reported in the window rather than killing the app (`src/worker.rs`;
+  `worker_integration.rs`).
+- **Ranked predictions** — confidence gauge, candidate list, inference time and
+  worker state (`starting`, `ready`, `failed`) (`src/app.rs`).
+- **Disease guidance** — SQLite `diseases`, `steps` and `sources` tables keyed by
+  class id, with clickable citations; rebuilt from `ml/disease_info.json` by
+  `ml/build_diseases_db.py` (`artifacts/diseases.db`).
+- **Image input** — native file dialog or a path argument:
+  `greenlens path/to/leaf.jpg` (`src/main.rs`).
+- **15-class VGG16 classifier** — ImageNet backbone, global average pooling head,
+  two-stage fine-tuning; committed model, class order and metadata
+  (`artifacts/model.keras`, `artifacts/class_names.json`,
+  `artifacts/metadata.json`).
+- **Held-out evaluation** — 3,095 test images: 95.5% accuracy, macro F1 0.950,
+  weighted F1 0.956, with per-class precision/recall and a confusion matrix
+  (`artifacts/test_report.json`, `artifacts/confusion_matrix.png`).
+- **Preprocessing parity** — one module defines resize and `preprocess_input` for
+  training and inference (`ml/preprocess.py`).
+- **7 Cargo tests** — 5 unit tests for the wire protocol and worker lifecycle,
+  2 integration tests that start the real worker and model.
+- **9 pytest tests** (3 more skip without the dataset) covering the image
+  pipeline, duplicate detection, split manifests and the worker protocol.
+- **Nix flake** for the Rust toolchain, GUI libraries and Python 3.12
+  (`flake.nix`).
+- **CI with honest skips** — the Rust job requires the worker integration test to
+  either run the worker or report exactly why it skipped
+  (`.github/workflows/ci.yml`).
 
-### Artifacts
-
-The trained model is committed so the app runs without retraining:
-
-- `model.keras` - the best checkpoint, repacked without the optimizer state
-- `class_names.json` - the class order behind the softmax output
-- `metadata.json` - training configuration, dataset split sizes, environment
-- `test_report.json`, `confusion_matrix.png` - evaluation on the held-out split
-- `train_log_phase1.csv`, `train_log_phase2.csv` - per-epoch history
-- `diseases.db` - disease guidance and cited sources, keyed by class id
-
-## Disease guidance
-
-After every analysis the app shows a guidance panel for the top prediction:
-what the disease is, its symptoms and how it spreads, how to combat it
-(cultural steps first, then treatment options), notes for Egyptian growers,
-and the sources the advice was taken from, as clickable links. The other
-candidates in the list are clickable too, so their guidance can be inspected
-as well.
-
-![Disease guidance](assets/screenshot_guidance.png)
-
-The guidance lives in a SQLite database, `artifacts/diseases.db`, keyed by the
-same class ids the model predicts (the worker attaches the matching row to
-each prediction). It is rebuilt from `ml/disease_info.json` with:
+## Quick start
 
 ```sh
-.venv/bin/python ml/build_diseases_db.py
-```
-
-Sources are limited to credible institutions: NC State Extension and its Plant
-Disease and Insect Clinic, other US university extension services (NDSU,
-UF/IFAS, UConn), and Egyptian research: the Agricultural Research Center
-(Giza), Assiut University, Al-Azhar University, Cairo University and Egyptian
-journals. Active ingredients are examples taken from those sources and must be
-applied according to the locally registered product label - some products used
-abroad are not registered in Egypt, and vice versa.
-
-The schema is three tables: `diseases` (one row per class), `steps` (ordered
-management and treatment instructions) and `sources` (ordered citations per
-disease).
-
-## Building and running
-
-The app is an ordinary Rust project; build the release binary and run it:
-
-```sh
+git clone https://github.com/Sifr-Dev/GreenLens.git
+cd GreenLens
+python3.12 -m venv .venv
+.venv/bin/pip install -r ml/requirements.txt
 cargo build --release
 ./target/release/greenlens            # pick an image in the window
 ./target/release/greenlens leaf.jpg   # or open one right away
 ```
 
-The binary expects the virtualenv at `.venv/bin/python` (`Scripts\python.exe`
-on Windows) and the `ml/` and `artifacts/` directories in the working
-directory (the checkout doubles as the install location). `GREENLENS_HOME`
-points it at a different directory and `GREENLENS_PYTHON` overrides the
-interpreter. The "Open image" button uses the native file dialog; the command
-line argument works everywhere. For Nix users, the included flake provides the
-Rust toolchain, the GUI system libraries, and a Python 3.12 environment in dev
-shells (`nix develop .`); it is not needed on other systems.
+The binary expects `.venv/bin/python` (`.venv\Scripts\python.exe` on Windows)
+and the `ml/` and `artifacts/` directories in the working directory.
+`GREENLENS_HOME` points it at a different root and `GREENLENS_PYTHON` overrides
+the interpreter.
 
-### Linux
+Linux build prerequisites: a recent stable Rust toolchain, the egui system
+libraries (`libxkbcommon`, `libwayland`, `libx11`, `libxcursor`, `libxi`,
+`libxrandr`, `mesa`; names vary by distribution) and an OpenGL 3.3 driver.
+Windows needs only the MSVC Rust toolchain; TensorFlow's native Windows wheel is
+CPU-only, so GPU inference there requires WSL2.
 
-Build prerequisites:
-
-- a recent stable Rust toolchain
-- Debian/Ubuntu: `libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev`
-- Fedora: `libxkbcommon-devel wayland-devel libX11-devel libXcursor-devel libXi-devel libXrandr-devel mesa-libGL-devel`
-- Arch: `libxkbcommon wayland libx11 libxcursor libxi libxrandr mesa`
-- an OpenGL 3.3 capable driver at runtime
-
-The inference worker needs Python 3.12 with the packages from
-`ml/requirements.txt`:
+## Verification
 
 ```sh
-python3.12 -m venv .venv
-.venv/bin/pip install -r ml/requirements.txt
+cargo test --locked --all-targets
+.venv/bin/python -m pytest ml/tests -q
+cargo clippy --locked --all-targets -- -D warnings
 ```
 
-On Linux the `tensorflow[and-cuda]` extra also pulls the CUDA runtime wheels;
-GPU inference additionally needs a recent NVIDIA driver, otherwise TensorFlow
-falls back to the CPU by itself. On macOS install plain `tensorflow` without
-the extra.
+Observed on this machine (2026-11-28; Rust 1.100.0, Python 3.12.15, TensorFlow
+2.21.0, AMD Ryzen 7 7435HS, Linux 7.3.4):
 
-### Windows
+```text
+cargo test --all-targets
+  5 unit tests passed
+  2 integration tests passed (real worker + model, 3.2 s)
 
-A recent stable Rust toolchain is all that is needed to build (the usual
-MSVC setup from rustup); the worker uses the Windows virtualenv layout:
-
-```powershell
-cargo build --release
-py -3.12 -m venv .venv
-.venv\Scripts\pip install -r ml\requirements.txt
-.\target\release\greenlens.exe leaf.jpg
+pytest ml/tests -q
+  9 passed, 3 skipped in 24.37 s
+  skip reason: "dataset not present" (PlantVillage images are not committed)
 ```
 
-The pip build of TensorFlow has been CPU only on native Windows since
-TensorFlow 2.11, so the app works there but classifies without the GPU. For
-GPU inference use WSL2: run `wsl --install` from an elevated PowerShell
-prompt, do the Linux steps inside the distro (the regular Windows NVIDIA
-driver already exposes CUDA to WSL2, do not install a driver inside the
-distro), and WSLg shows the window like any other app. TensorFlow's pip
-installation guide has the details:
-[tensorflow.google.cn/install/pip](https://tensorflow.google.cn/install/pip)
+CI runs a Rust job (build, clippy, unit tests, worker integration with explicit
+skip reporting) and an ML job that installs only Pillow, NumPy and pytest and
+runs `ml/tests/test_prepare.py`. TensorFlow is deliberately not installed in
+that job: worker tests need a dataset and model artifact the runner does not
+have, and the workflow says so instead of reporting a hollow pass.
 
-## Reproducing the model
+## Architecture
 
-The PlantVillage images are not part of the repository; download the dataset
-and point the preparation script at the folder that contains the class
-directories:
+| Path | Responsibility |
+|---|---|
+| `src/main.rs` | Window setup and optional image argument |
+| `src/app.rs` | egui UI, analysis state, guidance panel |
+| `src/worker.rs` | Worker subprocess, JSON-lines protocol, lifecycle and errors |
+| `ml/inference_worker.py` | Long-lived predictor, guidance lookup, error codes |
+| `ml/preprocess.py` | Shared resize and `preprocess_input` |
+| `ml/prepare_data.py` | Deduplication, stratified split manifest |
+| `ml/train.py` | Two-stage VGG16 fine-tuning |
+| `ml/build_diseases_db.py` | Builds `artifacts/diseases.db` |
+| `artifacts/` | Model, class order, metadata, reports, guidance database |
+| `tests/worker_integration.rs` | Drives the real worker and model |
+| `ml/tests/` | Image pipeline, split and protocol tests |
 
-```sh
-python3.12 -m venv .venv
-.venv/bin/pip install -r ml/requirements.txt
-.venv/bin/python ml/prepare_data.py --raw data/raw/plantvillage/PlantVillage --out data/processed
-.venv/bin/python ml/train.py --manifest data/processed/manifest.json --artifacts artifacts
-```
+## Benchmarks
 
-Training uses the GPU when one is available and falls back to the CPU. The
-first run downloads the ImageNet weights for VGG16 into the Keras cache.
+### Model accuracy
 
-### Training in Docker
+Held-out test split from `artifacts/test_report.json` — 3,095 images, 15 classes,
+stratified 70/15/15 split with seed 42 (train 14,434 / val 3,095 / test 3,095):
 
-A headless image provides the same environment (python 3.12 and the pinned
-packages) if you prefer not to install them on the host. Build it with the
-`ml/` directory as the context and mount `data/` and `artifacts/` into it:
+| Metric | Value |
+|---|---|
+| Accuracy | 0.9554 |
+| Macro F1 | 0.9501 |
+| Weighted F1 | 0.9558 |
 
-```sh
-docker build -t greenlens-ml ml/
-docker run --rm -v "$PWD/data:/work/data" greenlens-ml \
-    python ml/prepare_data.py --raw data/raw/plantvillage/PlantVillage --out data/processed
-docker run --rm -v "$PWD/data:/work/data" -v "$PWD/artifacts:/work/artifacts" greenlens-ml \
-    python ml/train.py --manifest data/processed/manifest.json --artifacts artifacts
-```
+Per-class precision/recall and the confusion matrix are in
+`artifacts/test_report.json` and `artifacts/confusion_matrix.png`. Training used
+16 epochs (10 frozen-backbone + 6 fine-tuning `block5`), batch 32, balanced class
+weights, mixed float16, on a single RTX 4060 (`artifacts/metadata.json`).
 
-Add `--gpus all` to the training run for GPU use (the host needs
-`nvidia-container-toolkit`); without it the container trains on the CPU.
+**This is a controlled-dataset result.** PlantVillage is lab-style single-leaf
+photography with uniform backgrounds; it contains near-duplicate photos beyond
+the exact copies that were dropped. The score does not describe field
+conditions.
 
-## Tests
+### Inference latency
 
-```sh
-cargo test
-.venv/bin/python -m pytest ml/tests
-```
+Worker round trip (JPEG decode, resize, forward pass, top-k, guidance lookup) on
+a synthetic 512×512 JPEG, 20 sequential requests after model load.
 
-The Rust side covers protocol parsing plus integration tests that drive the
-real worker and model (they skip when `artifacts/model.keras` is missing). The
-Python side covers the image pipeline, duplicate detection, manifest splitting
-and the worker protocol.
+- **Hardware:** AMD Ryzen 7 7435HS (8C/16T), no GPU visible to TensorFlow in this
+  environment, so this is CPU inference.
+- **Methodology:** one request per line over the worker's stdin; timer from write
+  to the matching response line; model loaded once.
+- **Result:** min 101.9 ms, p50 113.4 ms, p90 120.9 ms, max 209.0 ms.
 
-## Layout
+The image is synthetic, not a real leaf; this measures the pipeline cost, not
+accuracy. A GPU-visible environment should be faster, but that was not measured
+here.
 
-- `src/` - the desktop app (`app.rs`), the worker subprocess bridge
-  (`worker.rs`) and the entry point (`main.rs`)
-- `ml/` - dataset preparation, shared preprocessing, training, the inference
-  worker, the disease-guidance database builder and their tests
-- `artifacts/` - trained model, evaluation reports and the guidance database
-- `data/` - raw and processed datasets (not committed)
-- `assets/` - bundled fonts and the README screenshots
+## Limitations
+
+- Trained on PlantVillage only: 15 classes across pepper, potato and tomato.
+  Other crops, nutrient deficiencies and pest damage are out of scope and will be
+  forced into one of the 15 classes.
+- Lab-style images: field photos, complex backgrounds and lighting shifts are not
+  represented in training or evaluation.
+- Near-duplicate images remain in the dataset beyond exact duplicates, so the
+  reported accuracy is optimistic even for PlantVillage-style input.
+- Guidance is curated from extension services and Egyptian institutions; it is
+  not a substitute for a local agronomist, and pesticide examples must follow the
+  locally registered label.
+- The dataset is not committed, so the split cannot be reproduced without
+  downloading PlantVillage; the committed manifest and reports are the record of
+  the run.
+- Inference is CPU-bound in environments without a visible GPU; there is no
+  batching, quantisation or ONNX path.
+- The worker is a subprocess with no sandboxing; it reads the image path it is
+  given.
+- Packaging is a cargo binary plus a Python virtualenv, not a single-file
+  installer.
+
+## Roadmap (NOT IMPLEMENTED)
+
+- A field-image test set and an honest field-condition accuracy report.
+- More crops and non-disease classes (deficiency, pest damage, unknown).
+- GPU/quantised inference path with measured latency.
+- Model versioning and an in-app "model not found" bootstrap.
+- A packaged release (AppImage / MSI) that bundles the worker environment.
+- Batch analysis of a folder with CSV export.
+- Per-prediction confidence calibration.
+
+## License
+
+MIT for the code. See [LICENSE](LICENSE). The bundled Inter font is covered by
+`assets/fonts/LICENSE-Inter.txt`; model weights derive from ImageNet-pretrained
+VGG16 and are distributed here for this project.

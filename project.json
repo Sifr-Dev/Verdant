@@ -1,9 +1,15 @@
 {
-  "name": "GreenLens",
-  "description": "Native plant-disease classifier (egui/OpenGL)",
+  "name": "Verdant",
+  "displayName": "Verdant",
+  "repo": "GreenLens",
+  "description": "Native plant-disease classifier: Rust egui desktop app with a TensorFlow inference worker and cited guidance",
+  "summary": "Classifies 15 crop diseases from leaf images through a local VGG16 model and shows ranked predictions with sourced treatment guidance.",
   "stack": [
-    "cargo"
+    "cargo",
+    "python",
+    "tensorflow"
   ],
   "status": "active",
-  "primary_language": "Rust"
+  "primary_language": "Rust",
+  "license": "MIT"
 }
