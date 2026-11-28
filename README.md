@@ -11,7 +11,7 @@
   <img alt="TensorFlow 2.21" src="https://img.shields.io/badge/TENSORFLOW-2.21-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white&labelColor=05070a">
   <img alt="Tests: 7 cargo + 9 pytest" src="https://img.shields.io/badge/TESTS-7_CARGO_%2B_9_PYTEST-39c5cf?style=for-the-badge&labelColor=05070a">
   <img alt="License MIT" src="https://img.shields.io/badge/LICENSE-MIT-2ea043?style=for-the-badge&labelColor=05070a">
-  <img alt="CI" src="https://github.com/Sifr-Dev/GreenLens/actions/workflows/ci.yml/badge.svg">
+  <img alt="CI" src="https://github.com/Sifr-Dev/Verdant/actions/workflows/ci.yml/badge.svg">
 </p>
 
 </div>
@@ -28,9 +28,9 @@ probabilities with inference time and live worker state. Every prediction is
 joined to a committed SQLite database of disease guidance with institutional
 sources. There is no browser and no web server.
 
-The crate, binary and data paths keep their original name, `greenlens`; the
-product name is Verdant and the repository is still `Sifr-Dev/GreenLens`. The
-window title now reads Verdant.
+The crate, binary and data paths keep their original name, `greenlens`. The
+product name is Verdant, the repository is `Sifr-Dev/Verdant` (the former
+`GreenLens` URL redirects), and the window title reads Verdant.
 
 ![Verdant classifying a potato leaf as late blight](assets/screenshot.png)
 
@@ -71,7 +71,7 @@ window title now reads Verdant.
 ## Quick start
 
 ```sh
-git clone https://github.com/Sifr-Dev/GreenLens.git
+git clone https://github.com/Sifr-Dev/Verdant.git
 cd GreenLens
 python3.12 -m venv .venv
 .venv/bin/pip install -r ml/requirements.txt
