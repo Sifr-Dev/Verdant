@@ -72,7 +72,7 @@ product name is Verdant, the repository is `Sifr-Dev/Verdant` (the former
 
 ```sh
 git clone https://github.com/Sifr-Dev/Verdant.git
-cd GreenLens
+cd Verdant
 python3.12 -m venv .venv
 .venv/bin/pip install -r ml/requirements.txt
 cargo build --release
