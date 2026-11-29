@@ -179,9 +179,9 @@ stdout. التشخيصات تذهب إلى stderr فقط.
 الاستجابات:
 
 ```json
-{"type": "ready", "model": "model.keras", "num_classes": 15, "classes": ["..."], "labels": ["..."], "input_size": [224, 224], "preprocessing": "PIL resize ...", "gpus": []}
+{"type": "ready", "model": "model.keras", "num_classes": 15, "classes": ["..."], "labels": ["..."], "input_size": [224, 224], "preprocessing": "PIL resize (bilinear) to 224x224, then keras.applications.vgg16.preprocess_input", "gpus": []}
 {"id": 1, "type": "pong"}
-{"id": 2, "type": "result", "path": "...", "original_size": {"width": 4032, "height": 3024}, "predictions": [{"index": 3, "class": "Potato___Late_blight", "label": "Potato: Late blight", "probability": 0.98, "disease": {"...": "..."}}]}
+{"id": 2, "type": "result", "path": "...", "original_size": {"width": 4032, "height": 3024}, "predictions": [{"index": 3, "class": "Potato___Late_blight", "label": "Potato: Late blight", "probability": 0.98, "disease": {"name": "...", "pathogen": "...", "healthy": false, "feedback": "...", "about": "...", "symptoms": "...", "spread": "...", "egypt": "...", "management": ["..."], "treatment": ["..."], "sources": [{"title": "...", "publisher": "...", "url": "..."}]}}]}
 {"id": 2, "type": "error", "code": "file_not_found", "message": "no such file: /..."}
 {"type": "bye"}
 ```
@@ -374,3 +374,5 @@ Windows.
 MIT للكود؛ راجع [LICENSE](LICENSE). خط Inter المرفق مشمول بترخيصه في
 `assets/fonts/LICENSE-Inter.txt`، وأوزان النموذج مشتقة من VGG16 المدرب مسبقًا
 على ImageNet وتُوزَّع هنا لهذا المشروع.
+
+</div>
