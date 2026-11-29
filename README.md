@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/negative-mark.svg" alt="Negative" width="64">
+
 <img src="assets/banner.svg" alt="Verdant — leaf disease classifier" width="100%">
 
 # Verdant
@@ -13,6 +15,8 @@
   <img alt="License MIT" src="https://img.shields.io/badge/LICENSE-MIT-2ea043?style=for-the-badge&labelColor=05070a">
   <img alt="CI" src="https://github.com/Sifr-Dev/Verdant/actions/workflows/ci.yml/badge.svg">
 </p>
+
+[English](README.md) | [العربية](README.ar.md)
 
 </div>
 
