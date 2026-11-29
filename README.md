@@ -16,9 +16,9 @@
 
 </div>
 
-> Verdant (formerly `GreenLens`) keeps the UI and the model in different
-> processes: egui on one side, a long-lived TensorFlow worker on the other,
-> talking one JSON object per line.
+> Verdant keeps the UI and the model in different processes: egui on one side,
+> a long-lived TensorFlow worker on the other, talking one JSON object per
+> line.
 
 ## What it is
 
@@ -28,9 +28,8 @@ probabilities with inference time and live worker state. Every prediction is
 joined to a committed SQLite database of disease guidance with institutional
 sources. There is no browser and no web server.
 
-The crate, binary and data paths keep their original name, `greenlens`. The
-product name is Verdant, the repository is `Sifr-Dev/Verdant` (the former
-`GreenLens` URL redirects), and the window title reads Verdant.
+The crate, binary and data paths are all `verdant`, the repository is
+`Sifr-Dev/Verdant`, and the window title reads Verdant.
 
 ![Verdant classifying a potato leaf as late blight](assets/screenshot.png)
 
@@ -48,7 +47,7 @@ product name is Verdant, the repository is `Sifr-Dev/Verdant` (the former
   class id, with clickable citations; rebuilt from `ml/disease_info.json` by
   `ml/build_diseases_db.py` (`artifacts/diseases.db`).
 - **Image input** — native file dialog or a path argument:
-  `greenlens path/to/leaf.jpg` (`src/main.rs`).
+  `verdant path/to/leaf.jpg` (`src/main.rs`).
 - **15-class VGG16 classifier** — ImageNet backbone, global average pooling head,
   two-stage fine-tuning; committed model, class order and metadata
   (`artifacts/model.keras`, `artifacts/class_names.json`,
@@ -76,13 +75,13 @@ cd Verdant
 python3.12 -m venv .venv
 .venv/bin/pip install -r ml/requirements.txt
 cargo build --release
-./target/release/greenlens            # pick an image in the window
-./target/release/greenlens leaf.jpg   # or open one right away
+./target/release/verdant            # pick an image in the window
+./target/release/verdant leaf.jpg   # or open one right away
 ```
 
 The binary expects `.venv/bin/python` (`.venv\Scripts\python.exe` on Windows)
 and the `ml/` and `artifacts/` directories in the working directory.
-`GREENLENS_HOME` points it at a different root and `GREENLENS_PYTHON` overrides
+`VERDANT_HOME` points it at a different root and `VERDANT_PYTHON` overrides
 the interpreter.
 
 Linux build prerequisites: a recent stable Rust toolchain, the egui system

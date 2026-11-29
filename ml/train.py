@@ -83,7 +83,7 @@ def build_model(num_classes: int, dense_units: int, dropout: float) -> tf.keras.
     )(x)
     x = tf.keras.layers.Dropout(dropout)(x)
     outputs = tf.keras.layers.Dense(num_classes, activation="softmax", dtype="float32")(x)
-    return tf.keras.Model(inputs, outputs, name="greenlens_vgg16")
+    return tf.keras.Model(inputs, outputs, name="verdant_vgg16")
 
 
 def class_weights_from(entries: list[dict], class_to_index: dict[str, int]) -> dict[int, float]:
