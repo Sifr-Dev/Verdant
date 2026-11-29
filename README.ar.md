@@ -84,6 +84,8 @@ Verdant تطبيق سطح مكتب مكتوب بـ Rust (egui/eframe مع OpenGL
 
 ## التثبيت
 
+</div>
+
 ```sh
 git clone https://github.com/Sifr-Dev/Verdant.git
 cd Verdant
@@ -92,11 +94,17 @@ python3.12 -m venv .venv
 cargo build --release
 ```
 
+<div dir="rtl">
+
 بديل عبر Nix (يوفر Rust ومكتبات الواجهة وPython 3.12 و`uv`):
+
+</div>
 
 ```sh
 nix develop
 ```
+
+<div dir="rtl">
 
 على التوزيعات التي تفصل حزم التطوير، ثبّت المكتبات المذكورة أعلاه قبل
 `cargo build`، وإلا فسيفشل بناء `eframe` على ميزتي `wayland`/`x11` و`glow`.
@@ -106,10 +114,14 @@ nix develop
 
 ## البدء السريع
 
+</div>
+
 ```sh
 ./target/release/verdant            # اختر صورة من النافذة
 ./target/release/verdant leaf.jpg   # أو افتح صورة مباشرة
 ```
+
+<div dir="rtl">
 
 يبحث التطبيق عن `.venv/bin/python` (أو `.venv\Scripts\python.exe` على Windows)
 وعن `ml/inference_worker.py` و`artifacts/model.keras` نسبةً إلى جذر المشروع.
@@ -170,13 +182,19 @@ stdout. التشخيصات تذهب إلى stderr فقط.
 
 الطلبات:
 
+</div>
+
 ```json
 {"id": 1, "type": "ping"}
 {"id": 2, "type": "predict", "path": "/abs/path/leaf.jpg", "top_k": 3}
 {"id": 3, "type": "shutdown"}
 ```
 
+<div dir="rtl">
+
 الاستجابات:
+
+</div>
 
 ```json
 {"type": "ready", "model": "model.keras", "num_classes": 15, "classes": ["..."], "labels": ["..."], "input_size": [224, 224], "preprocessing": "PIL resize (bilinear) to 224x224, then keras.applications.vgg16.preprocess_input", "gpus": []}
@@ -185,6 +203,8 @@ stdout. التشخيصات تذهب إلى stderr فقط.
 {"id": 2, "type": "error", "code": "file_not_found", "message": "no such file: /..."}
 {"type": "bye"}
 ```
+
+<div dir="rtl">
 
 رموز الأخطاء: `file_not_found` و`invalid_image` و`inference_failed` و
 `bad_request` و`unknown_type` و`startup_failed`.
@@ -204,13 +224,19 @@ stdout. التشخيصات تذهب إلى stderr فقط.
 
 لإعادة البناء بعد تعديل `ml/disease_info.json`:
 
+</div>
+
 ```sh
 .venv/bin/python ml/build_diseases_db.py \
   --info ml/disease_info.json --out artifacts/diseases.db \
   --classes artifacts/class_names.json
 ```
 
+<div dir="rtl">
+
 ## خط التدريب
+
+</div>
 
 ```sh
 # 1) إزالة التكرار وإنشاء التقسيم الطبقي (افتراضيًا 70/15/15، البذرة 42)
@@ -223,10 +249,14 @@ stdout. التشخيصات تذهب إلى stderr فقط.
   --phase1-epochs 10 --phase2-epochs 6 --batch-size 32
 ```
 
+<div dir="rtl">
+
 `prepare_data.py` يكتب بيان التقسيم، و`train.py` ينتج النموذج و`class_names.json`
 و`metadata.json` وتقارير الاختبار. مجموعة PlantVillage غير مرفقة في المستودع.
 
 ## البناء والاختبار
+
+</div>
 
 ```sh
 cargo build --locked --all-targets
@@ -235,10 +265,14 @@ cargo clippy --locked --all-targets -- -D warnings
 .venv/bin/python -m pytest ml/tests -q
 ```
 
+<div dir="rtl">
+
 ### نتائج التحقق
 
 نُفِّذت في 2026-11-29 على Linux x86-64 (7.3.6-zen1)، Rust 1.100.0،
 Python 3.12.15، TensorFlow 2.21.0:
+
+</div>
 
 ```text
 $ cargo test --locked --all-targets
@@ -252,6 +286,8 @@ $ .venv/bin/python -m pytest ml/tests -q
   9 passed, 3 skipped in 25.10 s
   سبب التخطي: "dataset not present" (صور PlantVillage غير مرفقة)
 ```
+
+<div dir="rtl">
 
 CI يشغّل مهمة Rust (بناء، clippy، اختبارات وحدة، تكامل العامل مع إعلان صريح
 للتخطي) ومهمة ML تثبّت Pillow وNumPy وpytest فقط وتشغّل
@@ -374,5 +410,6 @@ Windows.
 MIT للكود؛ راجع [LICENSE](LICENSE). خط Inter المرفق مشمول بترخيصه في
 `assets/fonts/LICENSE-Inter.txt`، وأوزان النموذج مشتقة من VGG16 المدرب مسبقًا
 على ImageNet وتُوزَّع هنا لهذا المشروع.
+
 
 </div>
