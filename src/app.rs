@@ -1,4 +1,4 @@
-//! The GreenLens desktop window.
+//! The Verdant desktop window.
 //!
 //! Layout: a gradient hero header with the worker status and the file picker,
 //! a left card with the image preview, a right card with the analysis result
@@ -59,7 +59,7 @@ enum Analysis {
 
 type PreviewPayload = Result<(egui::ColorImage, (u32, u32)), String>;
 
-pub struct GreenLensApp {
+pub struct VerdantApp {
     worker: Option<Worker>,
     worker_state: WorkerState,
     selected: Option<PathBuf>,
@@ -73,7 +73,7 @@ pub struct GreenLensApp {
     status: String,
 }
 
-impl GreenLensApp {
+impl VerdantApp {
     pub fn new(cc: &eframe::CreationContext<'_>, image: Option<PathBuf>) -> Self {
         apply_style(&cc.egui_ctx);
         let (worker, worker_state, status) = match start_worker() {
@@ -611,7 +611,7 @@ impl GreenLensApp {
     }
 }
 
-impl eframe::App for GreenLensApp {
+impl eframe::App for VerdantApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.poll_worker();
@@ -1140,7 +1140,7 @@ fn install_fonts(ctx: &egui::Context) {
 
 fn start_worker() -> std::io::Result<Worker> {
     let root = project_root();
-    let python = std::env::var("GREENLENS_PYTHON")
+    let python = std::env::var("VERDANT_PYTHON")
         .map(PathBuf::from)
         .unwrap_or_else(|_| {
             let unix = root.join(".venv/bin/python");
@@ -1157,9 +1157,9 @@ fn start_worker() -> std::io::Result<Worker> {
 }
 
 /// Locate the project so the worker script and model can be found no matter
-/// where the binary is started from. GREENLENS_HOME overrides everything.
+/// where the binary is started from. VERDANT_HOME overrides everything.
 fn project_root() -> PathBuf {
-    if let Ok(home) = std::env::var("GREENLENS_HOME") {
+    if let Ok(home) = std::env::var("VERDANT_HOME") {
         return PathBuf::from(home);
     }
     if let Ok(cwd) = std::env::current_dir() {

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use greenlens::app::GreenLensApp;
+use verdant::app::VerdantApp;
 
 fn main() -> eframe::Result {
     let image = std::env::args_os().nth(1).map(PathBuf::from);
@@ -14,6 +14,6 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Verdant",
         options,
-        Box::new(move |cc| Ok(Box::new(GreenLensApp::new(cc, image)))),
+        Box::new(move |cc| Ok(Box::new(VerdantApp::new(cc, image)))),
     )
 }

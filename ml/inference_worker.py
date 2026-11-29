@@ -1,4 +1,4 @@
-"""Persistent inference worker for GreenLens.
+"""Persistent inference worker for Verdant.
 
 Loads the trained model once, then serves one JSON request per line on
 stdin and writes one JSON response per line on stdout. Diagnostics go to
@@ -48,7 +48,7 @@ DEFAULT_CLASSES = REPO_ROOT / "artifacts" / "class_names.json"
 DEFAULT_METADATA = REPO_ROOT / "artifacts" / "metadata.json"
 DEFAULT_DISEASES = REPO_ROOT / "artifacts" / "diseases.db"
 
-log = logging.getLogger("greenlens.worker")
+log = logging.getLogger("verdant.worker")
 
 
 def human_label(class_id: str) -> str:
