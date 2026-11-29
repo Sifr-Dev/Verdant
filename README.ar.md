@@ -117,8 +117,8 @@ nix develop
 </div>
 
 ```sh
-./target/release/verdant            # اختر صورة من النافذة
-./target/release/verdant leaf.jpg   # أو افتح صورة مباشرة
+./target/release/verdant            # pick an image in the window
+./target/release/verdant leaf.jpg   # or open one right away
 ```
 
 <div dir="rtl">
@@ -239,15 +239,16 @@ stdout. التشخيصات تذهب إلى stderr فقط.
 </div>
 
 ```sh
-# 1) إزالة التكرار وإنشاء التقسيم الطبقي (افتراضيًا 70/15/15، البذرة 42)
 .venv/bin/python ml/prepare_data.py \
   --raw data/raw/PlantVillage --out data/processed --seed 42
 
-# 2) الضبط الدقيق على مرحلتين
 .venv/bin/python ml/train.py \
   --manifest data/processed/manifest.json --artifacts artifacts \
   --phase1-epochs 10 --phase2-epochs 6 --batch-size 32
 ```
+
+الخطوة الأولى تزيل التكرار وتنشئ التقسيم الطبقي (افتراضيًا 70/15/15، البذرة 42)،
+والثانية هي الضبط الدقيق على مرحلتين.
 
 <div dir="rtl">
 
