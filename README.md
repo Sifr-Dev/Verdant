@@ -203,7 +203,7 @@ accuracy. A GPU-visible environment should be faster, but that is not measured.
 
 ## What it does not do
 
-- A field-image test set and an honest field-condition accuracy report.
+- A field-image test set and a field-condition accuracy report.
 - More crops and non-disease classes (deficiency, pest damage, unknown).
 - GPU/quantised inference path with measured latency.
 - Model versioning and an in-app "model not found" bootstrap.
