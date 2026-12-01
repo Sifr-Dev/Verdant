@@ -1,7 +1,5 @@
 # Verdant
 
-**A reference desktop app that classifies plant leaf photos and shows treatment guidance with sources.**
-
 <p>
   <img alt="Rust 2021" src="https://img.shields.io/badge/RUST-2021-dea584?style=for-the-badge&logo=rust&logoColor=white&labelColor=05070a">
   <img alt="TensorFlow 2.21" src="https://img.shields.io/badge/TENSORFLOW-2.21-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white&labelColor=05070a">
@@ -11,8 +9,6 @@
 </p>
 
 [English](README.md) | [العربية](README.ar.md)
-
-</div>
 
 A reference desktop app that classifies plant leaf photos and shows treatment
 guidance with sources. The window is native (Rust, egui). The model runs in a
