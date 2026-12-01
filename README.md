@@ -1,12 +1,6 @@
-<div align="center">
-
-<img src="assets/negative-mark.svg" alt="Negative" width="64">
-
-<img src="assets/banner.svg" alt="Verdant — leaf disease classifier" width="100%">
-
 # Verdant
 
-**A native desktop app that identifies plant diseases from leaf images and shows cited treatment guidance.**
+**A reference desktop app that classifies plant leaf photos and shows treatment guidance with sources.**
 
 <p>
   <img alt="Rust 2021" src="https://img.shields.io/badge/RUST-2021-dea584?style=for-the-badge&logo=rust&logoColor=white&labelColor=05070a">
@@ -20,9 +14,17 @@
 
 </div>
 
-> Verdant keeps the UI and the model in different processes: egui on one side,
-> a long-lived TensorFlow worker on the other, talking one JSON object per
-> line.
+A reference desktop app that classifies plant leaf photos and shows treatment
+guidance with sources. The window is native (Rust, egui). The model runs in a
+separate local Python process, so the UI never freezes. It is a study of how to
+put a model behind a native GUI, not a finished product.
+
+Requires Rust (2021 edition), Python 3 and TensorFlow 2.21. Not packaged: build
+it from source.
+
+The bundled classifier recognises 15 classes (VGG16) and reaches 95.5% accuracy
+on 3,095 held-out images from one public dataset. Expect lower accuracy on field
+photos. It is an information aid, not a diagnosis.
 
 ## What it is
 
@@ -67,11 +69,13 @@ The crate, binary and data paths are all `verdant`, the repository is
   pipeline, duplicate detection, split manifests and the worker protocol.
 - **Nix flake** for the Rust toolchain, GUI libraries and Python 3.12
   (`flake.nix`).
-- **CI with honest skips** — the Rust job requires the worker integration test to
+- **CI with explicit skips** — the Rust job requires the worker integration test to
   either run the worker or report exactly why it skipped
   (`.github/workflows/ci.yml`).
 
-## Quick start
+## Install
+
+From source:
 
 ```sh
 git clone https://github.com/Sifr-Dev/Verdant.git
@@ -79,6 +83,17 @@ cd Verdant
 python3.12 -m venv .venv
 .venv/bin/pip install -r ml/requirements.txt
 cargo build --release
+```
+
+Linux build prerequisites: a recent stable Rust toolchain, the egui system
+libraries (`libxkbcommon`, `libwayland`, `libx11`, `libxcursor`, `libxi`,
+`libxrandr`, `mesa`; names vary by distribution) and an OpenGL 3.3 driver.
+Windows needs only the MSVC Rust toolchain; TensorFlow's native Windows wheel is
+CPU-only, so GPU inference there requires WSL2.
+
+## Quick start
+
+```sh
 ./target/release/verdant            # pick an image in the window
 ./target/release/verdant leaf.jpg   # or open one right away
 ```
@@ -88,12 +103,6 @@ and the `ml/` and `artifacts/` directories in the working directory.
 `VERDANT_HOME` points it at a different root and `VERDANT_PYTHON` overrides
 the interpreter.
 
-Linux build prerequisites: a recent stable Rust toolchain, the egui system
-libraries (`libxkbcommon`, `libwayland`, `libx11`, `libxcursor`, `libxi`,
-`libxrandr`, `mesa`; names vary by distribution) and an OpenGL 3.3 driver.
-Windows needs only the MSVC Rust toolchain; TensorFlow's native Windows wheel is
-CPU-only, so GPU inference there requires WSL2.
-
 ## Verification
 
 ```sh
@@ -101,9 +110,6 @@ cargo test --locked --all-targets
 .venv/bin/python -m pytest ml/tests -q
 cargo clippy --locked --all-targets -- -D warnings
 ```
-
-Observed on this machine (2026-11-28; Rust 1.100.0, Python 3.12.15, TensorFlow
-2.21.0, AMD Ryzen 7 7435HS, Linux 7.3.4):
 
 ```text
 cargo test --all-targets
@@ -117,9 +123,8 @@ pytest ml/tests -q
 
 CI runs a Rust job (build, clippy, unit tests, worker integration with explicit
 skip reporting) and an ML job that installs only Pillow, NumPy and pytest and
-runs `ml/tests/test_prepare.py`. TensorFlow is deliberately not installed in
-that job: worker tests need a dataset and model artifact the runner does not
-have, and the workflow says so instead of reporting a hollow pass.
+runs `ml/tests/test_prepare.py`. TensorFlow is not installed in that job: worker
+tests need a dataset and model artifact the runner does not have.
 
 ## Architecture
 
@@ -165,15 +170,14 @@ conditions.
 Worker round trip (JPEG decode, resize, forward pass, top-k, guidance lookup) on
 a synthetic 512×512 JPEG, 20 sequential requests after model load.
 
-- **Hardware:** AMD Ryzen 7 7435HS (8C/16T), no GPU visible to TensorFlow in this
-  environment, so this is CPU inference.
+- **Hardware:** AMD Ryzen 7 7435HS (8C/16T), no GPU available to TensorFlow, so
+  this is CPU inference.
 - **Methodology:** one request per line over the worker's stdin; timer from write
   to the matching response line; model loaded once.
 - **Result:** min 101.9 ms, p50 113.4 ms, p90 120.9 ms, max 209.0 ms.
 
 The image is synthetic, not a real leaf; this measures the pipeline cost, not
-accuracy. A GPU-visible environment should be faster, but that was not measured
-here.
+accuracy. A GPU-visible environment should be faster, but that is not measured.
 
 ## Limitations
 
@@ -197,7 +201,7 @@ here.
 - Packaging is a cargo binary plus a Python virtualenv, not a single-file
   installer.
 
-## Roadmap (NOT IMPLEMENTED)
+## What it does not do
 
 - A field-image test set and an honest field-condition accuracy report.
 - More crops and non-disease classes (deficiency, pest damage, unknown).
