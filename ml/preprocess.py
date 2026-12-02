@@ -27,12 +27,22 @@ PathLike = Union[str, Path]
 
 def load_image(path: PathLike) -> np.ndarray:
     """Decode an image file into a 224x224 RGB uint8 array."""
+    return load_image_with_size(path)[0]
+
+
+def load_image_with_size(path: PathLike) -> tuple[np.ndarray, tuple[int, int]]:
+    """Decode one image into a 224x224 RGB array and its original size.
+
+    The file is opened once: inference reports the dimensions of the image it
+    classified without decoding it a second time.
+    """
     with Image.open(path) as img:
+        original_size = img.size
         img = ImageOps.exif_transpose(img)
         img = img.convert("RGB")
         if img.size != IMAGE_SIZE:
             img = img.resize(IMAGE_SIZE, Image.BILINEAR)
-        return np.asarray(img, dtype=np.uint8)
+        return np.asarray(img, dtype=np.uint8), original_size
 
 
 def image_dimensions(path: PathLike) -> tuple[int, int]:
