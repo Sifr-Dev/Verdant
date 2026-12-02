@@ -158,7 +158,7 @@ cargo clippy --locked --all-targets -- -D warnings
 
 ```text
 cargo test: 11 unit tests and 2 integration tests passed
-pytest:     12 passed in 21.94s
+pytest:     12 passed in 25.67s
 clippy:     no warnings
 ```
 
