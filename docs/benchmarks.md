@@ -83,7 +83,7 @@ ui round trip 122.2 ms  model 119.6 ms  forward 116.1 ms
 ui round trip 131.3 ms  model 116.1 ms  forward 112.7 ms
 ```
 
-The extra 5 to 15 ms is the polling period plus JSON and channel handling.
+The extra 3 to 15 ms is the polling period plus JSON and channel handling.
 The window repaints only after the result is in state, so this figure ends at
 the result being available to render, not at the frame reaching the display.
 The frame itself is one more compositor refresh.
