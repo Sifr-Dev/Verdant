@@ -150,6 +150,8 @@ its stdout. A second implementation can use ONNX Runtime, a worker pool or a
 remote service without touching the window; [docs/architecture.md](docs/architecture.md)
 states what it must provide.
 
+The four deep documents are also available in Arabic under [docs/ar/](docs/ar/).
+
 ## Verification
 
 ```sh

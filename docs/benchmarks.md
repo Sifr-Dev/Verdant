@@ -1,5 +1,7 @@
 # Benchmarks
 
+[English](benchmarks.md) | [العربية](ar/benchmarks.md)
+
 All numbers in this file were measured on the machine described below, with
 the commands shown. Nothing is estimated from hardware specifications.
 
