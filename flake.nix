@@ -1,5 +1,5 @@
 {
-  description = "Verdant: plant disease classification from leaf images (Rust + egui desktop app, TensorFlow VGG16 model)";
+  description = "Verdant: plant disease classification from leaf images (Rust + GPUI desktop app, TensorFlow VGG16 model)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/aa48d347080940b8a2b8d2f48228674e280a3514";

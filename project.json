@@ -2,7 +2,7 @@
   "name": "Verdant",
   "displayName": "Verdant",
   "repo": "Verdant",
-  "description": "Native plant-disease classifier: Rust egui desktop app with a TensorFlow inference worker and cited guidance",
+  "description": "Native plant-disease classifier: Rust GPUI desktop app with a TensorFlow inference worker and cited guidance",
   "summary": "Classifies 15 crop diseases from leaf images through a local VGG16 model and shows ranked predictions with sourced treatment guidance.",
   "stack": [
     "cargo",
