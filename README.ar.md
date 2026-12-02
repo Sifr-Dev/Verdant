@@ -2,12 +2,13 @@
 
 # Verdant
 
-**تطبيق سطح مكتب مرجعي يصنّف صور أوراق النباتات ويعرض إرشادات العلاج مع مصادرها.**
+**تحديد أمراض النبات من صور الأوراق داخل نافذة أصلية.**
 
 <p>
   <img alt="Rust 2021" src="https://img.shields.io/badge/RUST-2021-dea584?style=for-the-badge&logo=rust&logoColor=white&labelColor=05070a">
+  <img alt="GPUI 0.2" src="https://img.shields.io/badge/GPUI-0.2-40e080?style=for-the-badge&labelColor=05070a">
   <img alt="TensorFlow 2.21" src="https://img.shields.io/badge/TENSORFLOW-2.21-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white&labelColor=05070a">
-  <img alt="Tests" src="https://img.shields.io/badge/TESTS-7_CARGO_%2B_9_PYTEST-39c5cf?style=for-the-badge&labelColor=05070a">
+  <img alt="Tests: 13 cargo + 12 pytest" src="https://img.shields.io/badge/TESTS-13_CARGO_%2B_12_PYTEST-39c5cf?style=for-the-badge&labelColor=05070a">
   <img alt="License MIT" src="https://img.shields.io/badge/LICENSE-MIT-2ea043?style=for-the-badge&labelColor=05070a">
   <img alt="CI" src="https://github.com/Sifr-Dev/Verdant/actions/workflows/ci.yml/badge.svg">
 </p>
@@ -18,162 +19,153 @@
 
 <div dir="rtl">
 
-تطبيق سطح مكتب مرجعي يصنّف صور أوراق النباتات ويعرض إرشادات العلاج مع مصادرها.
-النافذة أصلية (Rust وegui). يعمل النموذج في عملية Python محلية منفصلة، فلا
-تتجمد الواجهة. هو دراسة لكيفية وضع نموذج خلف واجهة أصلية وليس منتجًا نهائيًا.
+Verdant تطبيق سطح مكتب يفتح صورة ورقة نبات، ويصنّفها بنموذج VGG16، ويعرض
+الاحتمالات مرتبة إلى جانب إرشادات علاج موثقة بمصادر مؤسسية. الواجهة مكتوبة
+بـ Rust وGPUI، والنموذج يعمل في عملية Python منفصلة. لا تُحمَّل TensorFlow
+داخل النافذة، ولا تتجمد الواجهة أثناء الاستدلال.
 
-يتطلب Rust (إصدار 2021) وPython 3 وTensorFlow 2.21. غير مُعبَّأ: ابنِه من
-المصدر.
-
-يميّز المصنِّف المرفق 15 صنفًا (VGG16) ويحقق دقة 95.5% على 3,095 صورة غير
-مرئية في التدريب من مجموعة بيانات عامة واحدة. توقّع دقة أقل مع صور الحقل. هو
-أداة معلومات وليس تشخيصًا.
-
-## نظرة عامة
-
-Verdant تطبيق سطح مكتب مكتوب بـ Rust (egui/eframe مع OpenGL). يفتح صورة ورقة
-نبات، يرسلها إلى عملية استدلال Python محلية، ثم يعرض احتمالات الأصناف مرتّبة
-تنازليًا مع زمن الاستدلال وحالة العملية العاملة.
-
-يفصل التطبيق الواجهة عن النموذج في عمليتين: egui في جهة، وعامل TensorFlow طويل
-العمر في الجهة الأخرى، يتخاطبان كائن JSON واحدًا لكل سطر. كل تنبؤ يُقرن بقاعدة
-بيانات SQLite مرفقة مع المستودع تحتوي إرشادات الأمراض ومصادرها المؤسسية. لا
-متصفح ولا خادم ويب.
-
-اسم الحزمة والثنائي ومسارات البيانات كلها `verdant`، والمستودع
-`Sifr-Dev/Verdant`، وعنوان النافذة Verdant.
+المشروع دراسة هندسية لكيفية وضع نموذج رؤية خلف واجهة سطح مكتب أصلية. ليس
+منتجًا، وليس تشخيصًا زراعيًا، ولا يغني عن مهندس زراعي.
 
 ![Verdant يصنّف ورقة بطاطس على أنها لفحة متأخرة](assets/screenshot.png)
 
-## القدرات الحالية
+## ما هو
 
-- **نافذة أصلية بلا متصفح**: eframe/egui مع خلفية OpenGL (`src/app.rs`
-  و`src/main.rs`).
-- **عملية عاملة طويلة العمر**: JSON-lines عبر stdin/stdout؛ تحميل النموذج
-  والاستدلال لا يحجبان خيط الواجهة، والعامل المنهار أو الصامت يُبلَّغ عنه داخل
-  النافذة بدل إسقاط التطبيق (`src/worker.rs` و`tests/worker_integration.rs`).
-- **تنبؤات مرتّبة**: مقياس ثقة، وقائمة مرشحين قابلة للنقر، وزمن الاستدلال،
-  وحالة العامل (`starting` و`ready` و`failed`) في `src/app.rs`.
-- **إرشادات الأمراض**: جداول SQLite باسم `diseases` و`steps` و`sources`
-  مفتاحها معرّف الصنف، مع استشهادات قابلة للنقر؛ تُبنى من
-  `ml/disease_info.json` عبر `ml/build_diseases_db.py` إلى
-  `artifacts/diseases.db`.
-- **إدخال الصور**: مربع حوار ملفات أصلي أو مسار كوسيط:
-  `verdant path/to/leaf.jpg` (`src/main.rs`).
-- **مصنّف VGG16 من 15 صنفًا**: عمود ImageNet، وترويسة global average pooling،
-  وضبط دقيق على مرحلتين؛ والنموذج وترتيب الأصناف والبيانات الوصفية مرفقة في
-  `artifacts/model.keras` و`artifacts/class_names.json` و
-  `artifacts/metadata.json`.
-- **تقييم على مجموعة محجوزة**: 3,095 صورة اختبار: دقة 95.5%، وmacro F1
-  0.950، وweighted F1 0.956، مع دقة/استدعاء لكل صنف ومصفوفة ارتباك
-  (`artifacts/test_report.json` و`artifacts/confusion_matrix.png`).
-- **تطابق المعالجة المسبقة**: وحدة واحدة تحدد تغيير الحجم و
-  `preprocess_input` للتدريب والاستدلال معًا (`ml/preprocess.py`).
-- **7 اختبارات Cargo**: 5 اختبارات وحدة لبروتوكول السلك ودورة حياة العامل،
-  واختباران تكامليان يشغّلان العامل والنموذج الحقيقيين.
-- **9 اختبارات pytest** (و3 تُتخطى عند غياب مجموعة البيانات) تغطي خط الصور،
-  وكشف التكرار، وبيانات التقسيم، وبروتوكول العامل.
-- **Nix flake** لسلسلة أدوات Rust ومكتبات الواجهة الرسومية وPython 3.12
-  (`flake.nix`).
-- **CI بتخطٍّ صريح**: مهمة Rust تطلب أن اختبار العامل التكاملي إما يشغّل
-  العامل فعليًا أو يعلن سبب التخطي بدقة (`.github/workflows/ci.yml`).
+النافذة عرض واحد بـ GPUI: ترويسة تحمل حالة العامل وزر اختيار الصورة، الصورة
+على اليسار، والتحليل المرتب على اليمين، وبطاقة إرشادات أسفلهما. عند اختيار
+صورة يُرسَل مسارها إلى عامل Python دائم عبر أنبوب JSON، فيفك العامل ترميز
+الصورة، ويغيّر حجمها إلى 224×224، ويطبّق المعالجة المسبقة نفسها المستخدمة في
+التدريب، ويشغّل النموذج، ويعيد ثلاثة أصناف بأعلى احتمالات مع أزمنة كل مرحلة.
+تقيس الواجهة زمن الرحلة كاملًا وتعرضه. يمكن اختيار الصورة من مربع حوار أصلي
+أو من مسار على سطر الأوامر، وتُفك شفرة المعاينة في خيط خلفي.
 
-## المتطلبات
+يميّز المصنّف 15 صنفًا في الفلفل والبطاطس والطماطم، ويحقق دقة 95.5% على
+3,095 صورة محجوزة من PlantVillage، وهي صور مختبرية لورقة واحدة على خلفية
+بسيطة. تقرأ الواجهة قاعدة `artifacts/diseases.db` مباشرة، فتحصل كل واجهة
+خلفية على الإرشاد نفسه ما دامت تعيد معرّفات الأصناف نفسها.
 
-- سلسلة أدوات Rust حديثة (اختُبرت بـ 1.100.0) وإصدار 2021.
-- Python 3.12 وبيئة `.venv` تحتوي اعتماديات `ml/requirements.txt`
-  (TensorFlow 2.21.0 وPillow وNumPy وscikit-learn وMatplotlib).
-- على Linux: مكتبات egui النظامية، وهي `libxkbcommon` و`libwayland` و`libx11`
-  و`libxcursor` و`libxi` و`libxrandr` و`mesa` (تختلف الأسماء بين التوزيعات)،
-  وتعريف OpenGL 3.3.
-- على Windows: سلسلة أدوات Rust MSVC فقط للبناء؛ حزمة TensorFlow الرسمية هناك
-  تعمل على CPU فقط، واستدلال GPU يتطلب WSL2.
-- مساحة قرص كافية: النموذج المرفق نحو 60 MB، وبيئة TensorFlow قد تتجاوز
-  1.5 GB.
+المشروع موجه لمطوّري Rust الذين يدرسون الواجهات الأصلية فوق نماذج محلية،
+ولمن يقيّم GPUI كإطار تطبيقات، ولمن يريد مثالًا يعمل دون اتصال لنموذج خلف
+نافذة سطح مكتب.
 
-## التثبيت
+## هل هو جاهز للإنتاج؟
 
-</div>
+لا. هو دراسة مكتملة بمساحة صغيرة ومختبَرة.
 
-```sh
-git clone https://github.com/Sifr-Dev/Verdant.git
-cd Verdant
-python3.12 -m venv .venv
-.venv/bin/pip install -r ml/requirements.txt
-cargo build --release
-```
+ما أُنجز وتحقّق منه:
 
-<div dir="rtl">
+- النافذة، ودورة حياة العامل، وبروتوكول JSON، وقراءة الإرشادات، وحدود
+  النموذج.
+- 13 اختبارًا في Rust و12 اختبارًا في pytest، وclippy دون تحذيرات، وتقييم
+  محجوز مسجّل في `artifacts/test_report.json`.
+- قياسات زمن استجابة على هذا الجهاز، بطريقة القياس ونطاق التغيّر، في
+  `docs/benchmarks.md`.
 
-بديل عبر Nix (يوفر Rust ومكتبات الواجهة وPython 3.12 و`uv`):
+ما ليس جاهزًا للإنتاج:
 
-</div>
+- الدقة في الحقل. مجموعة البيانات مختبرية، والصور الحقلية خارج التوزيع
+  المقاس.
+- التغليف. لا يوجد مثبّت. الثنائي يتوقع بيئة Python 3.12 بجوار المستودع،
+  والنموذج ملف مرفق حجمه 57 ميغابايت.
+- الأمان. العامل عملية تابعة بلا عزل تقرأ أي مسار يُعطى لها. لا يوجد صنف
+  «غير معروف»، والثقة غير معايَرة.
+- الدعم. لا تحديثات ولا قياسات عن بعد ولا تقارير أعطال ولا اتفاقية خدمة.
 
-```sh
-nix develop
-```
-
-<div dir="rtl">
-
-على التوزيعات التي تفصل حزم التطوير، ثبّت المكتبات المذكورة أعلاه قبل
-`cargo build`، وإلا فسيفشل بناء `eframe` على ميزتي `wayland`/`x11` و`glow`.
-
-الناتج: `target/release/verdant`، وهو ثنائي واحد يحتاج بجانبه `ml/` و
-`artifacts/` و`.venv` (أو متغيري البيئة أدناه).
+راجع `docs/limits.md` قبل الاعتماد عليه في أي قرار يهم.
 
 ## البدء السريع
 
+من نسخة من المستودع على Linux مع جلسة Wayland:
+
 </div>
 
 ```sh
-./target/release/verdant            # pick an image in the window
-./target/release/verdant leaf.jpg   # or open one right away
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r ml/requirements-inference.txt
+cargo build --release
+./target/release/verdant assets/samples/potato-late-blight.jpg
 ```
 
 <div dir="rtl">
 
-يبحث التطبيق عن `.venv/bin/python` (أو `.venv\Scripts\python.exe` على Windows)
-وعن `ml/inference_worker.py` و`artifacts/model.keras` نسبةً إلى جذر المشروع.
+الأمران الأولان يبنيان بيئة Python. يوفّر `uv` نسخة Python 3.12 إن لم تكن
+مثبتة على النظام. اعتماديات الاستدلال هي TensorFlow 2.21.0 وPillow وNumPy،
+ويضيف `ml/requirements.txt` حزم التدريب (scikit-learn وMatplotlib وحزم
+CUDA). حجم البيئة نحو 2.1 غيغابايت بسبب TensorFlow.
 
-## الاستخدام
+ملف النموذج مرفق في المستودع: `artifacts/model.keras` بحجم 57 ميغابايت، إلى
+جانبه `class_names.json` و`metadata.json` و`diseases.db`. لا يُنزَّل شيء وقت
+التشغيل. الثنائي يشغّل العامل بنفسه:
 
-1. عند بدء التشغيل تُحمَّل النافذة وتظهر حالة «تحميل النموذج» حتى يبثّ العامل
-   رسالة `ready`.
-2. اختر صورة ورقة عبر مربع الحوار، أو مرّر المسار كوسيط أول.
-3. يظهر معاينة الصورة، وحالة التحليل، ثم مقياس الثقة وقائمة المرشحين مع زمن
-   الاستدلال.
-4. انقر أي مرشح لعرض إرشادات ذلك الصنف: الوصف، والأعراض، والانتشار، وخطوات
-   المكافحة والعلاج، والمصادر.
+</div>
 
-المدخلات المدعومة للفك: JPEG وPNG وWebP وBMP (ميزات حزمة `image` المفعّلة في
-`Cargo.toml`). النموذج يعالج الصورة بعد تغيير حجمها إلى 224×224.
+```text
+.venv/bin/python ml/inference_worker.py --model artifacts/model.keras
+```
 
-الواجهة بالإنجليزية حاليًا؛ لا يوجد تبديل لغة داخل التطبيق.
+<div dir="rtl">
 
-## الإعدادات
+يستبدل `VERDANT_PYTHON` مفسّر Python، ويستبدل `VERDANT_HOME` جذر المشروع.
+شغّل الثنائي دون وسيط لتبدأ بنافذة فارغة وتختار صورة بزر «Open image...».
+الصيغ المقبولة: JPEG وPNG وWebP وBMP.
 
-| المتغير | الأثر |
-|---|---|
-| `VERDANT_HOME` | يحدد جذر المشروع (مجلد يحتوي `ml/` و`artifacts/`) ويتجاوز كل الاكتشاف التلقائي. |
-| `VERDANT_PYTHON` | يحدد مفسّر Python المستخدم لتشغيل العامل، ويتجاوز `.venv`. |
-| `--model` (وسيط العامل) | يمرّره التطبيق فقط عندما يكون `artifacts/model.keras` موجودًا؛ وإلا يعتمد العامل على مساره الافتراضي. |
+على Linux تحتاج إلى Rust 1.85 أو أحدث، وpkg-config، وحزم تطوير Wayland وX11
+(`libwayland-dev` و`libxkbcommon-dev` و`libx11-dev` و`libxcursor-dev`
+و`libxi-dev` و`libxrandr-dev` على Debian وUbuntu)، وملفات تطوير fontconfig
+وfreetype، وتعريف Vulkan للنافذة. يكفي تعريف برمجي مثل Mesa lavapipe.
 
-ترتيب اكتشاف الجذر في `project_root()`:
+## مخرجات حقيقية
 
-1. `VERDANT_HOME` إن كان مضبوطًا.
-2. مجلد العمل الحالي إن احتوى `ml/inference_worker.py`.
-3. جدّ مجلد الثنائي (نمط `target/release/verdant`) إن احتوى السكربت.
-4. مجلد العمل الحالي كخيار أخير.
+هذا ناتج وضع الفحص الذاتي في الثنائي المصدري، وهو يفتح النافذة ويصنّف
+`assets/samples/potato-late-blight.jpg` ويطبع النتيجة قبل الخروج:
 
-الترتيب نفسه موثّق في `src/app.rs`؛ إن نقلت الثنائي خارج شجرة المشروع فاضبط
-`VERDANT_HOME` صراحةً.
+</div>
 
-## البناء والاختبار
+```text
+selftest {"status":"ok","classes":15,"device":"cpu","round_trip_ms":120.739688,"model_total_ms":115.63927499810234,"decode_ms":2.5331090146210045,"preprocess_ms":0.6511689862236381,"forward_ms":112.40312000154518,"predictions":[{"class":"Potato___Late_blight","label":"Potato: Late blight","probability":0.9999998807907104},{"class":"Tomato_Late_blight","label":"Tomato: Late blight","probability":1.263277482621561e-7},{"class":"Tomato_Early_blight","label":"Tomato: Early blight","probability":1.6843816272316126e-11}]}
+```
+
+<div dir="rtl">
+
+والطلب نفسه عبر بروتوكول العامل:
+
+</div>
+
+```json
+{"id": 2, "type": "result", "path": "/home/sifr/Workspaces/sifr/repos/Verdant/assets/samples/potato-late-blight.jpg", "original_size": {"width": 256, "height": 256}, "predictions": [{"index": 3, "class": "Potato___Late_blight", "probability": 0.9999998807907104}, {"index": 7, "class": "Tomato_Late_blight", "probability": 1.263277482621561e-07}, {"index": 6, "class": "Tomato_Early_blight", "probability": 1.6843816272316126e-11}], "timings": {"decode_ms": 13.692526990780607, "preprocess_ms": 2.5069979892577976, "forward_ms": 137.04494200646877, "total_ms": 154.79279099963605}, "id": 2}
+```
+
+<div dir="rtl">
+
+![إرشادات علاج اللفحة المتأخرة مع المصادر](assets/screenshot_guidance.png)
+
+## كيف يعمل
+
+- `src/main.rs`: تطبيق GPUI والنافذة والخط المرفق.
+- `src/app.rs`: العرض والاستطلاع ومربع الحوار ورسم الإرشادات.
+- `src/backend.rs`: واجهة `ModelBackend` والأحداث والتسميات ورموز الأخطاء.
+- `src/worker.rs`: العامل التابع وبروتوكول JSON ودورة حياته.
+- `src/guidance.rs`: قراءة SQLite للقراءة فقط حسب معرّف الصنف.
+- `ml/inference_worker.py`: متنبئ TensorFlow والأزمنة وردود الأخطاء.
+- `ml/preprocess.py`: تغيير الحجم والمعالجة المسبقة المشتركة بين التدريب
+  والاستدلال.
+- `ml/train.py`: الضبط الدقيق على مرحلتين وتقرير الاختبار.
+- `ml/build_diseases_db.py`: بناء `artifacts/diseases.db` من
+  `ml/disease_info.json`.
+- `artifacts/`: النموذج وترتيب الأصناف والبيانات الوصفية والتقارير وقاعدة
+  الإرشادات.
+- `docs/`: المعمارية والتحقق والقياسات والحدود.
+
+عقد الواجهة الخلفية ثلاث دوال: ضع صورة في الطابور، واستطلع الأحداث، وأغلق.
+التنفيذ المرفق يملك عملية Python تابعة وخيط قراءة على مخرجاتها. يمكن لتنفيذ
+ثانٍ أن يستخدم ONNX Runtime أو مجموعة عمال أو خدمة بعيدة دون تعديل النافذة،
+و`docs/architecture.md` يحدد ما يجب أن يقدّمه.
+
+## التحقق
 
 </div>
 
 ```sh
-cargo build --locked --all-targets
 cargo test --locked --all-targets
 cargo clippy --locked --all-targets -- -D warnings
 .venv/bin/python -m pytest ml/tests -q
@@ -181,241 +173,52 @@ cargo clippy --locked --all-targets -- -D warnings
 
 <div dir="rtl">
 
-### نتائج التحقق
+النتيجة: 11 اختبار وحدة واختباران تكامليان في Rust، و12 اختبار pytest،
+وclippy دون تحذيرات. اختبارات التكامل تشغّل العامل والنموذج الحقيقيين. تقرير
+المجموعة المحجوزة يسجل دقة 95.54% وmacro F1 0.9501 وweighted F1 0.9558 على
+3,095 صورة. الرقم من تقييم واحد مسجّل في `artifacts/test_report.json`،
+و`docs/verification.md` يشرح التقسيم والتدريب وحدود الادعاء.
 
-</div>
+## القياسات
 
-```text
-$ cargo test --locked --all-targets
-  5 unit tests passed
-  2 integration tests passed (real worker + model, 4.00 s)
+على هذا الجهاز (Ryzen 7 7435HS، وTensorFlow 2.21 على المعالج، دون وقت تشغيل
+CUDA)، عبر 20 طلبًا في كل تشغيل وبالطريق نفسه الذي تستخدمه النافذة:
 
-$ cargo clippy --locked --all-targets -- -D warnings
-  Finished (no warnings)
-
-$ .venv/bin/python -m pytest ml/tests -q
-  9 passed, 3 skipped in 25.10 s
-  سبب التخطي: "dataset not present" (صور PlantVillage غير مرفقة)
-```
-
-<div dir="rtl">
-
-CI يشغّل مهمة Rust (بناء، clippy، اختبارات وحدة، تكامل العامل مع إعلان صريح
-للتخطي) ومهمة ML تثبّت Pillow وNumPy وpytest فقط وتشغّل
-`ml/tests/test_prepare.py`. TensorFlow غير مثبّت في تلك المهمة: اختبارات العامل
-تحتاج مجموعة بيانات ونموذجًا لا يملكهما المشغّل.
-
-## المعمارية
-
-| المسار | المسؤولية |
+| القياس | النتيجة |
 |---|---|
-| `src/main.rs` | إعداد النافذة ووسيط الصورة الاختياري |
-| `src/app.rs` | واجهة egui، حالة التحليل، لوحة الإرشادات |
-| `src/worker.rs` | عملية العامل، بروتوكول JSON-lines، دورة الحياة والأخطاء |
-| `ml/inference_worker.py` | المتنبئ طويل العمر، استعلام الإرشادات، رموز الأخطاء |
-| `ml/preprocess.py` | تغيير الحجم و`preprocess_input` المشتركان |
-| `ml/prepare_data.py` | إزالة التكرار وإنشاء بيان تقسيم طبقي |
-| `ml/train.py` | ضبط دقيق لـ VGG16 على مرحلتين |
-| `ml/build_diseases_db.py` | بناء `artifacts/diseases.db` |
-| `artifacts/` | النموذج، ترتيب الأصناف، البيانات الوصفية، التقارير، قاعدة الإرشادات |
-| `tests/worker_integration.rs` | تشغيل العامل والنموذج الحقيقيين |
-| `ml/tests/` | اختبارات خط الصور والتقسيم والبروتوكول |
+| زمن النموذج الكلي، الوسيط | 85.6 إلى 95.4 مللي ثانية |
+| تمريرة الانتشار الأمامي، الوسيط | 84.0 إلى 94.0 مللي ثانية |
+| رحلة الواجهة، الوسيط | 87.7 إلى 96.3 مللي ثانية |
+| أول طلب بارد | 113.2 إلى 114.2 مللي ثانية |
+| من تشغيل العامل حتى الجاهزية | 1.75 إلى 2.14 ثانية |
+| رحلة النافذة، ثلاث تشغيلات | 130.9 إلى 136.1 مللي ثانية |
 
-### بروتوكول العامل (API داخلي)
+تضيف النافذة دورة استطلاع واحدة مدتها 16 مللي ثانية. تشغيل جرى أثناء بناءات
+ثقيلة على الجهاز نفسه بلغ وسيطه 198.8 مللي ثانية؛ منافسة المعالج تضاعف الرقم.
+الأوامر والجداول الكاملة وتفصيل المراحل في `docs/benchmarks.md`.
 
-العامل يقرأ سطر JSON واحدًا لكل طلب ويكتب سطر JSON واحدًا لكل استجابة على
-stdout. التشخيصات تذهب إلى stderr فقط.
+## الحدود
 
-الطلبات:
-
-</div>
-
-```json
-{"id": 1, "type": "ping"}
-{"id": 2, "type": "predict", "path": "/abs/path/leaf.jpg", "top_k": 3}
-{"id": 3, "type": "shutdown"}
-```
-
-<div dir="rtl">
-
-الاستجابات:
-
-</div>
-
-```json
-{"type": "ready", "model": "model.keras", "num_classes": 15, "classes": ["..."], "labels": ["..."], "input_size": [224, 224], "preprocessing": "PIL resize (bilinear) to 224x224, then keras.applications.vgg16.preprocess_input", "gpus": []}
-{"id": 1, "type": "pong"}
-{"id": 2, "type": "result", "path": "...", "original_size": {"width": 4032, "height": 3024}, "predictions": [{"index": 3, "class": "Potato___Late_blight", "label": "Potato: Late blight", "probability": 0.98, "disease": {"name": "...", "pathogen": "...", "healthy": false, "feedback": "...", "about": "...", "symptoms": "...", "spread": "...", "egypt": "...", "management": ["..."], "treatment": ["..."], "sources": [{"title": "...", "publisher": "...", "url": "..."}]}}]}
-{"id": 2, "type": "error", "code": "file_not_found", "message": "no such file: /..."}
-{"type": "bye"}
-```
-
-<div dir="rtl">
-
-رموز الأخطاء: `file_not_found` و`invalid_image` و`inference_failed` و
-`bad_request` و`unknown_type` و`startup_failed`.
-
-`top_k` يجب أن يكون عددًا صحيحًا؛ والقيمة الافتراضية 3، وتُقيَّد بين 1 وعدد
-الأصناف. كل تنبؤ يحمل كائن `disease` عند توفر قاعدة الإرشادات، وإلا يصل
-التنبؤ بلا إرشادات مع تحذير في سجل العامل.
-
-### قاعدة الإرشادات
-
-ثلاثة جداول في `artifacts/diseases.db`:
-
-- `diseases`: `class_id` (مفتاح أساسي)، `crop`، `name`، `pathogen`، `healthy`،
-  `feedback`، `about`، `symptoms`، `spread`، `egypt`.
-- `steps`: خطوات `management` و`treatment` مرتّبة بـ `position`.
-- `sources`: عنوان وناشر ورابط لكل استشهاد، مرتّبة بـ `position`.
-
-لإعادة البناء بعد تعديل `ml/disease_info.json`:
-
-</div>
-
-```sh
-.venv/bin/python ml/build_diseases_db.py \
-  --info ml/disease_info.json --out artifacts/diseases.db \
-  --classes artifacts/class_names.json
-```
-
-<div dir="rtl">
-
-## خط التدريب
-
-</div>
-
-```sh
-.venv/bin/python ml/prepare_data.py \
-  --raw data/raw/PlantVillage --out data/processed --seed 42
-
-.venv/bin/python ml/train.py \
-  --manifest data/processed/manifest.json --artifacts artifacts \
-  --phase1-epochs 10 --phase2-epochs 6 --batch-size 32
-```
-
-الخطوة الأولى تزيل التكرار وتنشئ التقسيم الطبقي (افتراضيًا 70/15/15، البذرة 42)،
-والثانية هي الضبط الدقيق على مرحلتين.
-
-<div dir="rtl">
-
-`prepare_data.py` يكتب بيان التقسيم، و`train.py` ينتج النموذج و`class_names.json`
-و`metadata.json` وتقارير الاختبار. مجموعة PlantVillage غير مرفقة في المستودع.
-
-## الأداء
-
-### دقة النموذج
-
-من تقسيم الاختبار المحجوز في `artifacts/test_report.json`: 3,095 صورة و15
-صنفًا، بتقسيم طبقي 70/15/15 وبذرة 42 (تدريب 14,434 / تحقق 3,095 / اختبار
-3,095):
-
-| المقياس | القيمة |
-|---|---|
-| الدقة | 0.9554 |
-| Macro F1 | 0.9501 |
-| Weighted F1 | 0.9558 |
-
-التفاصيل لكل صنف ومصفوفة الارتباك في `artifacts/test_report.json` و
-`artifacts/confusion_matrix.png`. التدريب استخدم 16 حقبة (10 بعمود مجمّد + 6
-ضبط دقيق لـ `block5`)، ودفعة 32، وأوزان أصناف متوازنة، ودقة مختلطة float16،
-على بطاقة RTX 4060 واحدة (`artifacts/metadata.json`).
-
-**هذه نتيجة على مجموعة بيانات مضبوطة.** PlantVillage صور مخبرية لورقة واحدة
-على خلفية موحّدة، وتحتوي صورًا شبه مكررة تتجاوز النسخ المتطابقة التي أُزيلت.
-الرقم لا يصف ظروف الحقل.
-
-### زمن الاستدلال
-
-دورة كاملة عبر العامل (فك ترميز JPEG، تغيير حجم، تمرير أمامي، top-k، استعلام
-الإرشادات) على صورة JPEG تركيبية 512×512، و20 طلبًا متتاليًا بعد تحميل
-النموذج.
-
-- **العتاد:** AMD Ryzen 7 7435HS (8C/16T)، بلا GPU مرئي لـ TensorFlow في هذه
-  البيئة، أي استدلال على CPU.
-- **الطريقة:** طلب واحد لكل سطر على stdin، ومؤقت من الكتابة حتى سطر الاستجابة
-  المطابق، والنموذج محمّل مرة واحدة.
-- **النتيجة:** min 101.9 ms، p50 113.4 ms، p90 120.9 ms، max 209.0 ms.
-
-الصورة تركيبية وليست ورقة حقيقية؛ القياس لكلفة خط المعالجة لا للدقة. بيئة
-بـ GPU مرئي يُتوقع أن تكون أسرع، لكن ذلك لم يُقس هنا.
-
-## القيود
-
-- مدرَّب على PlantVillage فقط: 15 صنفًا عبر الفلفل والبطاطس والطماطم. المحاصيل
-  الأخرى ونقص العناصر وأضرار الآفات خارج النطاق، وستُدفع قسرًا إلى أحد
-  الأصناف الـ15.
-- صور مخبرية: صور الحقل والخلفيات المعقدة وتغيّر الإضاءة غير ممثلة في التدريب
-  أو التقييم.
-- الصور شبه المكررة باقية في البيانات بعد إزالة المتطابقات، فالدقة المعلنة
-  متفائلة حتى لمدخلات بنمط PlantVillage.
-- الإرشادات مجمّعة من خدمات إرشاد ومؤسسات مصرية؛ ليست بديلًا عن مهندس زراعي
-  محلي، وأمثلة المبيدات يجب أن تتبع الملصق المسجل محليًا.
-- مجموعة البيانات غير مرفقة، فلا يمكن إعادة إنتاج التقسيم دون تنزيل
-  PlantVillage؛ البيان والتقارير المرفقة هي سجل التشغيل.
-- الاستدلال محدود بـ CPU في بيئات بلا GPU مرئي؛ لا توجد دفعات ولا تكميم ولا
-  مسار ONNX.
-- العامل عملية فرعية بلا عزل (sandboxing)؛ يقرأ مسار الصورة الذي يُعطى له.
-- التغليف ثنائي cargo مع بيئة Python افتراضية، وليس مثبّتًا بملف واحد.
-
-## ما لا يفعله
-
-- مجموعة اختبار لصور الحقل وتقرير دقة لظروف الحقل.
-- محاصيل أكثر وأصناف غير مرضية (نقص عناصر، أضرار آفات، غير معروف).
-- مسار استدلال GPU أو مكمَّم بزمن مقيس.
-- إصدارات نموذج وتهيئة داخل التطبيق عند غياب النموذج.
-- إصدار معبّأ (AppImage / MSI) يضم بيئة العامل.
-- تحليل مجلد كامل مع تصدير CSV.
-- معايرة ثقة لكل تنبؤ.
-
-## استكشاف الأخطاء
-
-**«Could not start the model worker».** التطبيق لم يجد مفسّر Python أو سكربت
-العامل. أنشئ `.venv`، أو اضبط `VERDANT_PYTHON`، وتأكد من وجود
-`ml/inference_worker.py` تحت `VERDANT_HOME`.
-
-**العامل يخرج فورًا مع `startup_failed`.** اقرأ رسالة stderr: غالبًا نموذج
-مفقود، أو `class_names.json` مفقود، أو عدم تطابق بين `input_size` في
-`metadata.json` والمعالجة (224×224)، أو تعارض عدد مخرجات النموذج مع عدد
-الأصناف.
-
-**الحالة تبقى `starting` طويلًا.** التحميل الأول لـ TensorFlow بطيء، وقد يبلغ
-العشرات من الثواني على CPU. إن تجاوز الطلب 180 ثانية يُبلَّغ عن مهلة في
-الواجهة.
-
-**تحذير «no disease guidance database».** التنبؤات تعمل لكن بلا لوحة إرشادات.
-أعد بناء `artifacts/diseases.db` بالأمر أعلاه.
-
-**فشل `cargo build` على مكتبات `xkbcommon` أو `wayland` أو `x11`.** ثبّت حزم
-التطوير المذكورة في المتطلبات، أو استخدم `nix develop`.
-
-**النافذة لا تظهر على Wayland.** جرّب `WINIT_UNIX_BACKEND=x11`، وتأكد من تعريف
-OpenGL 3.3 ومن تشغيل compositor.
-
-**مربع الحوار لا يفتح.** يستخدم `rfd` واجهة XDG portal على Linux؛ تأكد من
-تشغيل `xdg-desktop-portal` وخدمة البوابة المناسبة لبيئتك.
-
-**`cargo test` يتخطى اختبارات التكامل.** هذا سلوك مقصود عند غياب `.venv` أو
-النموذج أو مجموعة البيانات؛ الرسالة تذكر السبب. شغّل الاختبارات بعد تجهيز
-البيئة لترى «model loaded» في الخرج.
-
-**`pytest` يتخطى 3 اختبارات.** سببها غياب صور PlantVillage، وليس عطلًا في
-الكود.
-
-**بطء شديد في الاستدلال.** لا GPU مرئي لـ TensorFlow. تحقق من
-`tf.config.list_physical_devices("GPU")` ومن تعريفات CUDA، أو استخدم WSL2 على
-Windows.
-
-## روابط
-
-- [README بالإنجليزية](README.md)
-- [الترخيص MIT](LICENSE)
-- ترخيص خط Inter المرفق: `assets/fonts/LICENSE-Inter.txt`
+- 15 صنفًا في ثلاثة محاصيل فقط. أي محصول آخر يُفرَض على أحد هذه الأصناف.
+- الدقة المعلنة تخص PlantVillage، وهي صور مختبرية بورقة واحدة وخلفية بسيطة،
+  ولا تصف صور الحقل. تبقى صور شبه مكررة داخل المجموعة، فالدقة متفائلة حتى
+  لهذا النوع من الصور.
+- ثقة softmax غير معايَرة، ولا يوجد صنف «غير معروف».
+- الاستدلال على المعالج فقط في هذه البيئة. بطاقة RTX 4060 موجودة لكن
+  TensorFlow لا يراها لغياب وقت تشغيل CUDA.
+- العامل بلا عزل، ويقرأ أي مسار يُعطى له.
+- لا يوجد مثبّت ولا تغليف: ثنائي Rust وبيئة Python منفصلة.
+- الإرشادات مرجع ثابت من خدمات إرشاد ومؤسسات مصرية، ويجب مطابقة المبيدات مع
+  الملصق المسجل محليًا.
 
 ## الترخيص
 
-MIT للكود؛ راجع [LICENSE](LICENSE). خط Inter المرفق مشمول بترخيصه في
-`assets/fonts/LICENSE-Inter.txt`، وأوزان النموذج مشتقة من VGG16 المدرب مسبقًا
-على ImageNet وتُوزَّع هنا لهذا المشروع.
+MIT. راجع `LICENSE`.
 
+Copyright (c) 2026 Mohamed Salahy.
+
+خط Inter المرفق يخضع لـ `assets/fonts/LICENSE-Inter.txt`. صورة الورقة
+المرفقة وبيانات التدريب من PlantVillage (Mohanty وHughes وSalathé، 2016)،
+و`assets/samples/potato-late-blight.jpg` مرفقة كمدخل اختبار.
 
 </div>
