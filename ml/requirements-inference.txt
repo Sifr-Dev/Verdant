@@ -1,0 +1,7 @@
+# Runtime environment for the interface and the inference worker.
+# Install with: python3.12 -m venv .venv && .venv/bin/pip install -r ml/requirements-inference.txt
+# The training extras (scikit-learn, matplotlib, CUDA wheels) are in
+# requirements.txt.
+tensorflow==2.21.0
+pillow==12.3.0
+numpy==2.5.4

@@ -1,8 +1,11 @@
-//! Verdant: plant disease identification from leaf images.
+//! Verdant: plant disease identification from leaf photographs.
 //!
-//! The desktop application lives in `app`, the python worker process
-//! handling in `worker`. The binary in main.rs is a thin wrapper so tests
-//! can exercise the same code the application runs.
+//! The interface lives in `app`, the model boundary in `backend`, the bundled
+//! Python worker in `worker`, and treatment guidance in `guidance`. The binary
+//! in `main.rs` only opens the window, so tests can exercise the same code the
+//! application runs.
 
 pub mod app;
+pub mod backend;
+pub mod guidance;
 pub mod worker;

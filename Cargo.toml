@@ -1,22 +1,22 @@
 [package]
 name = "verdant"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Plant disease classification from leaf images"
 license = "MIT"
 
 [dependencies]
-eframe = { version = "0.37", default-features = false, features = [
-    "default_fonts",
-    "glow",
-    "wayland",
-    "x11",
-] }
-egui = "0.37"
+gpui = "0.2.2"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "bmp"] }
+# gpui 0.2.2 pulls xattr 0.2.3 through zed-async-tar; that release uses
+# libc::ENOATTR on Linux, which libc removed after 0.2.174. Pinning libc keeps
+# the dependency graph buildable until gpui updates the tar crate.
+libc = "=0.2.174"
 rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+smallvec = "1.15.2"
 
 [profile.release]
 opt-level = 2

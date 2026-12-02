@@ -21,14 +21,20 @@ Responses:
 Error codes: file_not_found, invalid_image, inference_failed, bad_request,
 unknown_type, startup_failed.
 
+The worker reports class ids and probabilities, never labels or guidance:
+those are presentation, and the Rust interface applies them so that every
+backend is presented the same way.
+
+Each result carries timings in milliseconds:
+
+  decode_ms      file read, decode and resize to the model input
+  preprocess_ms  float conversion and VGG16 preprocessing
+  forward_ms     the model call
+  total_ms       everything in predict(), including top-k
+
 Usage:
   python ml/inference_worker.py --model artifacts/model.keras \
-      --classes artifacts/class_names.json --metadata artifacts/metadata.json \
-      --diseases artifacts/diseases.db
-
-Each prediction in the result also carries a "disease" object with guidance
-(description, symptoms, spread, management steps, treatment options and cited
-sources) looked up in the SQLite database by the predicted class id.
+      --classes artifacts/class_names.json --metadata artifacts/metadata.json
 """
 
 from __future__ import annotations
@@ -37,8 +43,8 @@ import argparse
 import json
 import logging
 import os
-import sqlite3
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -46,86 +52,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL = REPO_ROOT / "artifacts" / "model.keras"
 DEFAULT_CLASSES = REPO_ROOT / "artifacts" / "class_names.json"
 DEFAULT_METADATA = REPO_ROOT / "artifacts" / "metadata.json"
-DEFAULT_DISEASES = REPO_ROOT / "artifacts" / "diseases.db"
 
 log = logging.getLogger("verdant.worker")
-
-
-def human_label(class_id: str) -> str:
-    """Turn a PlantVillage folder name into something readable.
-
-    Potato___Late_blight -> Potato: Late blight
-    Pepper__bell___healthy -> Pepper bell: healthy
-    Tomato__Tomato_YellowLeaf__Curl_Virus -> Tomato: YellowLeaf Curl Virus
-    """
-    words = [w for w in class_id.split("_") if w]
-    crop = words[0]
-    if len(words) > 1 and words[1] == "bell":
-        # PlantVillage writes the bell pepper crop as Pepper__bell.
-        crop += " bell"
-        del words[1]
-    disease = words[1:]
-    if disease and disease[0].lower() == crop.split()[0].lower():
-        # Some tomato folders repeat the crop in the disease name.
-        disease = disease[1:]
-    return f"{crop}: {' '.join(disease)}" if disease else crop
-
-
-class Advisory:
-    """Read-only lookups of disease guidance from the SQLite reference database.
-
-    The database is keyed by the same class ids the model predicts
-    (`artifacts/class_names.json`), so a prediction resolves to its guidance
-    with a single lookup.
-    """
-
-    def __init__(self, db_path: Path):
-        self.db_path = db_path
-        self._connection: sqlite3.Connection | None = None
-        if db_path.is_file():
-            self._connection = sqlite3.connect(
-                f"file:{db_path}?mode=ro", uri=True
-            )
-            self._connection.row_factory = sqlite3.Row
-
-    @property
-    def available(self) -> bool:
-        return self._connection is not None
-
-    def for_class(self, class_id: str) -> dict[str, Any] | None:
-        if self._connection is None:
-            return None
-        row = self._connection.execute(
-            "SELECT * FROM diseases WHERE class_id = ?", (class_id,)
-        ).fetchone()
-        if row is None:
-            return None
-        steps: dict[str, list[str]] = {"management": [], "treatment": []}
-        for step in self._connection.execute(
-            "SELECT section, step FROM steps WHERE class_id = ? ORDER BY section, position",
-            (class_id,),
-        ):
-            steps[step["section"]].append(step["step"])
-        sources = [
-            {"title": source["title"], "publisher": source["publisher"], "url": source["url"]}
-            for source in self._connection.execute(
-                "SELECT title, publisher, url FROM sources WHERE class_id = ? ORDER BY position",
-                (class_id,),
-            )
-        ]
-        return {
-            "name": row["name"],
-            "pathogen": row["pathogen"],
-            "healthy": bool(row["healthy"]),
-            "feedback": row["feedback"],
-            "about": row["about"],
-            "symptoms": row["symptoms"],
-            "spread": row["spread"],
-            "egypt": row["egypt"],
-            "management": steps["management"],
-            "treatment": steps["treatment"],
-            "sources": sources,
-        }
 
 
 class Engine:
@@ -136,15 +64,14 @@ class Engine:
         model_path: Path,
         classes_path: Path,
         metadata_path: Path,
-        diseases_path: Path,
     ):
         os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
         import tensorflow as tf
 
-        from preprocess import IMAGE_SIZE, load_image, preprocess_array
+        from preprocess import IMAGE_SIZE, load_image_with_size, preprocess_array
 
         self._tf = tf
-        self._load_image = load_image
+        self._load_image_with_size = load_image_with_size
         self._preprocess_array = preprocess_array
 
         if not model_path.is_file():
@@ -166,16 +93,6 @@ class Engine:
                 f"preprocessing pipeline uses {list(IMAGE_SIZE)}"
             )
 
-        self.advisory = Advisory(diseases_path)
-        if self.advisory.available:
-            log.info("disease guidance database: %s", diseases_path)
-        else:
-            log.warning(
-                "no disease guidance database at %s; "
-                "predictions will not carry guidance",
-                diseases_path,
-            )
-
         for gpu in tf.config.list_physical_devices("GPU"):
             tf.config.experimental.set_memory_growth(gpu, True)
 
@@ -186,17 +103,15 @@ class Engine:
             raise ValueError(
                 f"model outputs {out_dim} classes but class mapping has {len(self.classes)}"
             )
-        self.input_size = tuple(self.metadata.get("input_size", (224, 224)))
+        self.input_size = tuple(self.metadata.get("input_size", IMAGE_SIZE))
         self.devices = [d.name for d in tf.config.list_physical_devices("GPU")]
         log.info("model loaded, classes=%d, gpus=%s", len(self.classes), self.devices or "none")
 
     def ready_message(self) -> dict[str, Any]:
         return {
             "type": "ready",
-            "model": str(DEFAULT_MODEL.name),
-            "num_classes": len(self.classes),
+            "model": DEFAULT_MODEL.name,
             "classes": self.classes,
-            "labels": [human_label(c) for c in self.classes],
             "input_size": list(self.input_size),
             "preprocessing": self.metadata.get("preprocessing", "unknown"),
             "gpus": self.devices,
@@ -205,13 +120,20 @@ class Engine:
     def predict(self, path: str, top_k: int) -> dict[str, Any]:
         import numpy as np
 
+        started = time.perf_counter()
         file_path = Path(path)
         if not file_path.is_file():
             raise FileNotFoundError(path)
 
-        image = self._load_image(file_path)
-        batch = np.expand_dims(self._preprocess_array(image), axis=0)
+        image, (width, height) = self._load_image_with_size(file_path)
+        decoded = time.perf_counter()
+
+        array = self._preprocess_array(image)
+        preprocessed = time.perf_counter()
+
+        batch = np.expand_dims(array, axis=0)
         probs = self.model(batch, training=False).numpy()[0]
+        forwarded = time.perf_counter()
 
         k = max(1, min(int(top_k), len(self.classes)))
         order = np.argsort(probs)[::-1][:k]
@@ -219,23 +141,23 @@ class Engine:
             {
                 "index": int(i),
                 "class": self.classes[int(i)],
-                "label": human_label(self.classes[int(i)]),
                 "probability": float(probs[int(i)]),
-                "disease": self.advisory.for_class(self.classes[int(i)]),
             }
             for i in order
         ]
-
-        from PIL import Image
-
-        with Image.open(file_path) as img:
-            width, height = img.size
+        finished = time.perf_counter()
 
         return {
             "type": "result",
             "path": str(path),
             "original_size": {"width": width, "height": height},
             "predictions": predictions,
+            "timings": {
+                "decode_ms": (decoded - started) * 1000.0,
+                "preprocess_ms": (preprocessed - decoded) * 1000.0,
+                "forward_ms": (forwarded - preprocessed) * 1000.0,
+                "total_ms": (finished - started) * 1000.0,
+            },
         }
 
 
@@ -305,7 +227,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--classes", type=Path, default=DEFAULT_CLASSES)
     parser.add_argument("--metadata", type=Path, default=DEFAULT_METADATA)
-    parser.add_argument("--diseases", type=Path, default=DEFAULT_DISEASES)
     parser.add_argument("--log-level", default="info")
     args = parser.parse_args(argv)
 
@@ -316,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     try:
-        engine = Engine(args.model, args.classes, args.metadata, args.diseases)
+        engine = Engine(args.model, args.classes, args.metadata)
     except Exception as exc:  # noqa: BLE001 - startup failures are reported on stdout
         _respond(
             {

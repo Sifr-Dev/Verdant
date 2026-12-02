@@ -11,6 +11,7 @@ PYTHON = REPO / ".venv/bin/python"
 SCRIPT = REPO / "ml/inference_worker.py"
 MODEL = REPO / "artifacts/model.keras"
 DATASET = REPO / "data/raw/plantvillage"
+SAMPLE = REPO / "assets/samples/potato-late-blight.jpg"
 
 
 def read_line(proc: subprocess.Popen, timeout: float = 60.0) -> str:
@@ -26,7 +27,10 @@ def read_line(proc: subprocess.Popen, timeout: float = 60.0) -> str:
 
 
 def first_dataset_image() -> Path | None:
-    return next(iter(sorted(DATASET.rglob("*.JPG"))), None)
+    found = next(iter(sorted(DATASET.rglob("*.JPG"))), None)
+    if found is not None:
+        return found
+    return SAMPLE if SAMPLE.is_file() else None
 
 
 @pytest.fixture
@@ -78,7 +82,7 @@ def test_predict_returns_ranked_probabilities(worker):
     proc, ready = worker
     image = first_dataset_image()
     if image is None:
-        pytest.skip("dataset not present")
+        pytest.skip("no image present")
     response = request(
         proc, {"id": 2, "type": "predict", "path": str(image), "top_k": 3}
     )
@@ -89,25 +93,22 @@ def test_predict_returns_ranked_probabilities(worker):
     assert probabilities == sorted(probabilities, reverse=True)
     assert all(0.0 <= p <= 1.0 for p in probabilities)
     assert all(p["class"] in ready["classes"] for p in predictions)
-    assert all(p["label"] for p in predictions)
 
 
-def test_predictions_carry_disease_guidance(worker):
+def test_predict_reports_timings(worker):
     proc, _ = worker
     image = first_dataset_image()
     if image is None:
-        pytest.skip("dataset not present")
+        pytest.skip("no image present")
     response = request(
-        proc, {"id": 7, "type": "predict", "path": str(image), "top_k": 3}
+        proc, {"id": 8, "type": "predict", "path": str(image), "top_k": 3}
     )
     assert response["type"] == "result"
-    for prediction in response["predictions"]:
-        disease = prediction["disease"]
-        assert disease is not None, "every class should have guidance in the database"
-        assert disease["feedback"]
-        assert disease["about"]
-        assert disease["sources"], "guidance must cite its sources"
-        assert all(source["url"].startswith("http") for source in disease["sources"])
+    timings = response["timings"]
+    assert timings["total_ms"] > 0
+    assert timings["forward_ms"] > 0
+    assert timings["total_ms"] >= timings["forward_ms"]
+    assert response["original_size"]["width"] > 0
 
 
 def test_several_requests_share_one_process(worker):
@@ -131,7 +132,7 @@ def test_paths_with_spaces_and_unicode(worker, tmp_path):
     proc, _ = worker
     image = first_dataset_image()
     if image is None:
-        pytest.skip("dataset not present")
+        pytest.skip("no image present")
     awkward = tmp_path / "l eaf afbeelding 名前.png"
     shutil.copyfile(image, awkward)
     response = request(proc, {"id": 4, "type": "predict", "path": str(awkward)})
