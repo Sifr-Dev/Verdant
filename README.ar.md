@@ -47,35 +47,35 @@ Verdant تطبيق سطح مكتب مكتوب بـ Rust (egui/eframe مع OpenGL
 
 ## القدرات الحالية
 
-- **نافذة أصلية بلا متصفح** — eframe/egui مع خلفية OpenGL (`src/app.rs`
+- **نافذة أصلية بلا متصفح**: eframe/egui مع خلفية OpenGL (`src/app.rs`
   و`src/main.rs`).
-- **عملية عاملة طويلة العمر** — JSON-lines عبر stdin/stdout؛ تحميل النموذج
+- **عملية عاملة طويلة العمر**: JSON-lines عبر stdin/stdout؛ تحميل النموذج
   والاستدلال لا يحجبان خيط الواجهة، والعامل المنهار أو الصامت يُبلَّغ عنه داخل
   النافذة بدل إسقاط التطبيق (`src/worker.rs` و`tests/worker_integration.rs`).
-- **تنبؤات مرتّبة** — مقياس ثقة، وقائمة مرشحين قابلة للنقر، وزمن الاستدلال،
+- **تنبؤات مرتّبة**: مقياس ثقة، وقائمة مرشحين قابلة للنقر، وزمن الاستدلال،
   وحالة العامل (`starting` و`ready` و`failed`) في `src/app.rs`.
-- **إرشادات الأمراض** — جداول SQLite باسم `diseases` و`steps` و`sources`
+- **إرشادات الأمراض**: جداول SQLite باسم `diseases` و`steps` و`sources`
   مفتاحها معرّف الصنف، مع استشهادات قابلة للنقر؛ تُبنى من
   `ml/disease_info.json` عبر `ml/build_diseases_db.py` إلى
   `artifacts/diseases.db`.
-- **إدخال الصور** — مربع حوار ملفات أصلي أو مسار كوسيط:
+- **إدخال الصور**: مربع حوار ملفات أصلي أو مسار كوسيط:
   `verdant path/to/leaf.jpg` (`src/main.rs`).
-- **مصنّف VGG16 من 15 صنفًا** — عمود ImageNet، وترويسة global average pooling،
+- **مصنّف VGG16 من 15 صنفًا**: عمود ImageNet، وترويسة global average pooling،
   وضبط دقيق على مرحلتين؛ والنموذج وترتيب الأصناف والبيانات الوصفية مرفقة في
   `artifacts/model.keras` و`artifacts/class_names.json` و
   `artifacts/metadata.json`.
-- **تقييم على مجموعة محجوزة** — 3,095 صورة اختبار: دقة 95.5%، وmacro F1
+- **تقييم على مجموعة محجوزة**: 3,095 صورة اختبار: دقة 95.5%، وmacro F1
   0.950، وweighted F1 0.956، مع دقة/استدعاء لكل صنف ومصفوفة ارتباك
   (`artifacts/test_report.json` و`artifacts/confusion_matrix.png`).
-- **تطابق المعالجة المسبقة** — وحدة واحدة تحدد تغيير الحجم و
+- **تطابق المعالجة المسبقة**: وحدة واحدة تحدد تغيير الحجم و
   `preprocess_input` للتدريب والاستدلال معًا (`ml/preprocess.py`).
-- **7 اختبارات Cargo** — 5 اختبارات وحدة لبروتوكول السلك ودورة حياة العامل،
+- **7 اختبارات Cargo**: 5 اختبارات وحدة لبروتوكول السلك ودورة حياة العامل،
   واختباران تكامليان يشغّلان العامل والنموذج الحقيقيين.
 - **9 اختبارات pytest** (و3 تُتخطى عند غياب مجموعة البيانات) تغطي خط الصور،
   وكشف التكرار، وبيانات التقسيم، وبروتوكول العامل.
 - **Nix flake** لسلسلة أدوات Rust ومكتبات الواجهة الرسومية وPython 3.12
   (`flake.nix`).
-- **CI بتخطٍّ صريح** — مهمة Rust تطلب أن اختبار العامل التكاملي إما يشغّل
+- **CI بتخطٍّ صريح**: مهمة Rust تطلب أن اختبار العامل التكاملي إما يشغّل
   العامل فعليًا أو يعلن سبب التخطي بدقة (`.github/workflows/ci.yml`).
 
 ## المتطلبات
@@ -83,7 +83,7 @@ Verdant تطبيق سطح مكتب مكتوب بـ Rust (egui/eframe مع OpenGL
 - سلسلة أدوات Rust حديثة (اختُبرت بـ 1.100.0) وإصدار 2021.
 - Python 3.12 وبيئة `.venv` تحتوي اعتماديات `ml/requirements.txt`
   (TensorFlow 2.21.0 وPillow وNumPy وscikit-learn وMatplotlib).
-- على Linux: مكتبات egui النظامية — `libxkbcommon` و`libwayland` و`libx11`
+- على Linux: مكتبات egui النظامية، وهي `libxkbcommon` و`libwayland` و`libx11`
   و`libxcursor` و`libxi` و`libxrandr` و`mesa` (تختلف الأسماء بين التوزيعات)،
   وتعريف OpenGL 3.3.
 - على Windows: سلسلة أدوات Rust MSVC فقط للبناء؛ حزمة TensorFlow الرسمية هناك
@@ -167,6 +167,43 @@ nix develop
 
 الترتيب نفسه موثّق في `src/app.rs`؛ إن نقلت الثنائي خارج شجرة المشروع فاضبط
 `VERDANT_HOME` صراحةً.
+
+## البناء والاختبار
+
+</div>
+
+```sh
+cargo build --locked --all-targets
+cargo test --locked --all-targets
+cargo clippy --locked --all-targets -- -D warnings
+.venv/bin/python -m pytest ml/tests -q
+```
+
+<div dir="rtl">
+
+### نتائج التحقق
+
+</div>
+
+```text
+$ cargo test --locked --all-targets
+  5 unit tests passed
+  2 integration tests passed (real worker + model, 4.00 s)
+
+$ cargo clippy --locked --all-targets -- -D warnings
+  Finished (no warnings)
+
+$ .venv/bin/python -m pytest ml/tests -q
+  9 passed, 3 skipped in 25.10 s
+  سبب التخطي: "dataset not present" (صور PlantVillage غير مرفقة)
+```
+
+<div dir="rtl">
+
+CI يشغّل مهمة Rust (بناء، clippy، اختبارات وحدة، تكامل العامل مع إعلان صريح
+للتخطي) ومهمة ML تثبّت Pillow وNumPy وpytest فقط وتشغّل
+`ml/tests/test_prepare.py`. TensorFlow غير مثبّت في تلك المهمة: اختبارات العامل
+تحتاج مجموعة بيانات ونموذجًا لا يملكهما المشغّل.
 
 ## المعمارية
 
@@ -264,49 +301,12 @@ stdout. التشخيصات تذهب إلى stderr فقط.
 `prepare_data.py` يكتب بيان التقسيم، و`train.py` ينتج النموذج و`class_names.json`
 و`metadata.json` وتقارير الاختبار. مجموعة PlantVillage غير مرفقة في المستودع.
 
-## البناء والاختبار
-
-</div>
-
-```sh
-cargo build --locked --all-targets
-cargo test --locked --all-targets
-cargo clippy --locked --all-targets -- -D warnings
-.venv/bin/python -m pytest ml/tests -q
-```
-
-<div dir="rtl">
-
-### نتائج التحقق
-
-</div>
-
-```text
-$ cargo test --locked --all-targets
-  5 unit tests passed
-  2 integration tests passed (real worker + model, 4.00 s)
-
-$ cargo clippy --locked --all-targets -- -D warnings
-  Finished (no warnings)
-
-$ .venv/bin/python -m pytest ml/tests -q
-  9 passed, 3 skipped in 25.10 s
-  سبب التخطي: "dataset not present" (صور PlantVillage غير مرفقة)
-```
-
-<div dir="rtl">
-
-CI يشغّل مهمة Rust (بناء، clippy، اختبارات وحدة، تكامل العامل مع إعلان صريح
-للتخطي) ومهمة ML تثبّت Pillow وNumPy وpytest فقط وتشغّل
-`ml/tests/test_prepare.py`. TensorFlow غير مثبّت في تلك المهمة: اختبارات العامل
-تحتاج مجموعة بيانات ونموذجًا لا يملكهما المشغّل.
-
 ## الأداء
 
 ### دقة النموذج
 
-من تقسيم الاختبار المحجوز في `artifacts/test_report.json` — 3,095 صورة و15
-صنفًا، تقسيم طبقي 70/15/15 ببذرة 42 (تدريب 14,434 / تحقق 3,095 / اختبار
+من تقسيم الاختبار المحجوز في `artifacts/test_report.json`: 3,095 صورة و15
+صنفًا، بتقسيم طبقي 70/15/15 وبذرة 42 (تدريب 14,434 / تحقق 3,095 / اختبار
 3,095):
 
 | المقياس | القيمة |
