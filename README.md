@@ -1,214 +1,199 @@
 # Verdant
 
+**Plant disease identification from leaf photographs, behind a native window.**
+
 <p>
   <img alt="Rust 2021" src="https://img.shields.io/badge/RUST-2021-dea584?style=for-the-badge&logo=rust&logoColor=white&labelColor=05070a">
+  <img alt="GPUI 0.2" src="https://img.shields.io/badge/GPUI-0.2-40e080?style=for-the-badge&labelColor=05070a">
   <img alt="TensorFlow 2.21" src="https://img.shields.io/badge/TENSORFLOW-2.21-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white&labelColor=05070a">
-  <img alt="Tests: 7 cargo + 9 pytest" src="https://img.shields.io/badge/TESTS-7_CARGO_%2B_9_PYTEST-39c5cf?style=for-the-badge&labelColor=05070a">
+  <img alt="Tests: 13 cargo + 12 pytest" src="https://img.shields.io/badge/TESTS-13_CARGO_%2B_12_PYTEST-39c5cf?style=for-the-badge&labelColor=05070a">
   <img alt="License MIT" src="https://img.shields.io/badge/LICENSE-MIT-2ea043?style=for-the-badge&labelColor=05070a">
   <img alt="CI" src="https://github.com/Sifr-Dev/Verdant/actions/workflows/ci.yml/badge.svg">
 </p>
 
 [English](README.md) | [العربية](README.ar.md)
 
-A reference desktop app that classifies plant leaf photos and shows treatment
-guidance with sources. The window is native (Rust, egui). The model runs in a
-separate local Python process, so the UI never freezes. It is a study of how to
-put a model behind a native GUI, not a finished product.
+Verdant opens a leaf photo, classifies it with a VGG16 model, and shows ranked
+probabilities next to treatment guidance with citations. The window is native
+Rust, built with GPUI. The model runs in a separate Python process, so the
+window never loads TensorFlow and never freezes on inference.
 
-Requires Rust (2021 edition), Python 3 and TensorFlow 2.21. Not packaged: build
-it from source.
-
-The bundled classifier recognises 15 classes (VGG16) and reaches 95.5% accuracy
-on 3,095 held-out images from one public dataset. Expect lower accuracy on field
-photos. It is an information aid, not a diagnosis.
-
-## What it is
-
-Verdant is a Rust desktop application (egui/eframe, OpenGL) that opens a leaf
-image, sends it to a local Python inference process, and displays ranked class
-probabilities with inference time and live worker state. Every prediction is
-joined to a committed SQLite database of disease guidance with institutional
-sources. There is no browser and no web server.
-
-The crate, binary and data paths are all `verdant`, the repository is
-`Sifr-Dev/Verdant`, and the window title reads Verdant.
+It is a study of how to put a vision model behind a native desktop interface.
+It is not a product, a diagnosis, or an agronomic service.
 
 ![Verdant classifying a potato leaf as late blight](assets/screenshot.png)
 
-## Current capabilities
+## What it is
 
-- **Native window, no browser** — eframe/egui with an OpenGL backend
-  (`src/app.rs`, `src/main.rs`).
-- **Long-lived worker process** — JSON-lines over stdin/stdout; model loading and
-  inference never block the UI thread, and a crashed or silent worker is
-  reported in the window rather than killing the app (`src/worker.rs`;
-  `worker_integration.rs`).
-- **Ranked predictions** — confidence gauge, candidate list, inference time and
-  worker state (`starting`, `ready`, `failed`) (`src/app.rs`).
-- **Disease guidance** — SQLite `diseases`, `steps` and `sources` tables keyed by
-  class id, with clickable citations; rebuilt from `ml/disease_info.json` by
-  `ml/build_diseases_db.py` (`artifacts/diseases.db`).
-- **Image input** — native file dialog or a path argument:
-  `verdant path/to/leaf.jpg` (`src/main.rs`).
-- **15-class VGG16 classifier** — ImageNet backbone, global average pooling head,
-  two-stage fine-tuning; committed model, class order and metadata
-  (`artifacts/model.keras`, `artifacts/class_names.json`,
-  `artifacts/metadata.json`).
-- **Held-out evaluation** — 3,095 test images: 95.5% accuracy, macro F1 0.950,
-  weighted F1 0.956, with per-class precision/recall and a confusion matrix
-  (`artifacts/test_report.json`, `artifacts/confusion_matrix.png`).
-- **Preprocessing parity** — one module defines resize and `preprocess_input` for
-  training and inference (`ml/preprocess.py`).
-- **7 Cargo tests** — 5 unit tests for the wire protocol and worker lifecycle,
-  2 integration tests that start the real worker and model.
-- **9 pytest tests** (3 more skip without the dataset) covering the image
-  pipeline, duplicate detection, split manifests and the worker protocol.
-- **Nix flake** for the Rust toolchain, GUI libraries and Python 3.12
-  (`flake.nix`).
-- **CI with explicit skips** — the Rust job requires the worker integration test to
-  either run the worker or report exactly why it skipped
-  (`.github/workflows/ci.yml`).
+The window is a single GPUI view: a header with the worker state and the file
+picker, the image on the left, the ranked analysis on the right, and a
+guidance card below. Opening an image sends its path to a long-lived Python
+worker over a JSON-lines pipe. The worker decodes, resizes to 224x224, applies
+the VGG16 preprocessing used in training, runs the model and returns the top
+three class ids with probabilities and phase timings. The interface measures
+the round trip and displays it. A file dialog or a command line argument
+selects the image; the preview is decoded on a background thread.
 
-## Install
+The classifier recognises 15 classes across pepper, potato and tomato. It
+reaches 95.5% accuracy on 3,095 held-out PlantVillage images, which are
+lab-style single leaves on plain backgrounds. The companion database,
+`artifacts/diseases.db`, maps every class id to symptoms, spread, management
+steps, treatment options, notes for Egypt and institutional sources. The
+interface reads it directly, so guidance is identical for any backend that
+produces the same class ids.
 
-From source:
+It is for Rust developers studying native interfaces over local models,
+for people evaluating GPUI as an application framework, and for anyone who
+wants an offline example of a model process behind a desktop window.
 
-```sh
-git clone https://github.com/Sifr-Dev/Verdant.git
-cd Verdant
-python3.12 -m venv .venv
-.venv/bin/pip install -r ml/requirements.txt
-cargo build --release
-```
+## Is it production ready?
 
-Linux build prerequisites: a recent stable Rust toolchain, the egui system
-libraries (`libxkbcommon`, `libwayland`, `libx11`, `libxcursor`, `libxi`,
-`libxrandr`, `mesa`; names vary by distribution) and an OpenGL 3.3 driver.
-Windows needs only the MSVC Rust toolchain; TensorFlow's native Windows wheel is
-CPU-only, so GPU inference there requires WSL2.
+No. It is a finished study with a small, tested surface.
+
+What is finished and verified:
+
+- The window, the worker lifecycle, the JSON protocol, the guidance lookup and
+  the model boundary.
+- 13 Rust tests, 12 pytest tests, clippy with warnings denied, and the
+  held-out evaluation recorded in `artifacts/test_report.json`.
+- Measured latency on this machine, with the method and the range in
+  [docs/benchmarks.md](docs/benchmarks.md).
+
+What is not production ready:
+
+- Field accuracy. The dataset is PlantVillage; field photographs are outside
+  the measured distribution.
+- Packaging. There is no installer. The binary expects a Python 3.12 virtual
+  environment next to the repository, and the model is a committed 57 MB file.
+- Safety. The worker is an unsandboxed child process that reads any path it is
+  given. The model has no "unknown" class and its confidence is not
+  calibrated.
+- Support. No updates, telemetry, crash reporting or service level.
+
+Read [docs/limits.md](docs/limits.md) before using it for anything that
+matters.
 
 ## Quick start
 
+From a clone of this repository, on Linux with a Wayland session:
+
 ```sh
-./target/release/verdant            # pick an image in the window
-./target/release/verdant leaf.jpg   # or open one right away
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r ml/requirements-inference.txt
+cargo build --release
+./target/release/verdant assets/samples/potato-late-blight.jpg
 ```
 
-The binary expects `.venv/bin/python` (`.venv\Scripts\python.exe` on Windows)
-and the `ml/` and `artifacts/` directories in the working directory.
-`VERDANT_HOME` points it at a different root and `VERDANT_PYTHON` overrides
-the interpreter.
+The first two commands build the Python environment. `uv` supplies Python
+3.12 if the system does not have it. The inference requirements are TensorFlow
+2.21.0, Pillow and NumPy; `ml/requirements.txt` adds the training packages
+(scikit-learn, Matplotlib and the CUDA wheels). The virtual environment is
+about 2.1 GB because of TensorFlow.
+
+The model file is already in the repository: `artifacts/model.keras`, 57 MB,
+next to `class_names.json`, `metadata.json` and `diseases.db`. Nothing is
+downloaded at runtime. The binary starts the worker itself:
+
+```text
+.venv/bin/python ml/inference_worker.py --model artifacts/model.keras
+```
+
+`VERDANT_PYTHON` overrides the interpreter and `VERDANT_HOME` overrides the
+project root. Run without an argument to start with an empty window and pick a
+file with `Open image...`. Valid formats are JPEG, PNG, WebP and BMP.
+
+Linux build prerequisites: Rust 1.85 or newer, `pkg-config`, the Wayland and
+X11 development packages (`libwayland-dev`, `libxkbcommon-dev`, `libx11-dev`,
+`libxcursor-dev`, `libxi-dev`, `libxrandr-dev` on Debian and Ubuntu),
+fontconfig and freetype development files, and a Vulkan driver for the window.
+A software Vulkan driver (Mesa lavapipe) is enough.
+
+## Real output
+
+This is the self-test mode of the release binary, which opens the window,
+classifies `assets/samples/potato-late-blight.jpg` and prints the result before
+exiting:
+
+```text
+selftest {"status":"ok","classes":15,"device":"cpu","round_trip_ms":120.739688,"model_total_ms":115.63927499810234,"decode_ms":2.5331090146210045,"preprocess_ms":0.6511689862236381,"forward_ms":112.40312000154518,"predictions":[{"class":"Potato___Late_blight","label":"Potato: Late blight","probability":0.9999998807907104},{"class":"Tomato_Late_blight","label":"Tomato: Late blight","probability":1.263277482621561e-7},{"class":"Tomato_Early_blight","label":"Tomato: Early blight","probability":1.6843816272316126e-11}]}
+```
+
+The same request over the worker protocol:
+
+```json
+{"id": 2, "type": "result", "path": "/home/sifr/Workspaces/sifr/repos/Verdant/assets/samples/potato-late-blight.jpg", "original_size": {"width": 256, "height": 256}, "predictions": [{"index": 3, "class": "Potato___Late_blight", "probability": 0.9999998807907104}, {"index": 7, "class": "Tomato_Late_blight", "probability": 1.263277482621561e-07}, {"index": 6, "class": "Tomato_Early_blight", "probability": 1.6843816272316126e-11}], "timings": {"decode_ms": 13.692526990780607, "preprocess_ms": 2.5069979892577976, "forward_ms": 137.04494200646877, "total_ms": 154.79279099963605}, "id": 2}
+```
+
+![Treatment guidance for late blight with cited sources](assets/screenshot_guidance.png)
+
+## How it works
+
+| Path | Responsibility |
+|---|---|
+| `src/main.rs` | GPUI application, window, bundled font |
+| `src/app.rs` | the view, polling, file dialog, guidance rendering |
+| `src/backend.rs` | `ModelBackend` trait, events, labels, error codes |
+| `src/worker.rs` | subprocess backend, JSON-lines protocol, lifecycle |
+| `src/guidance.rs` | read-only SQLite lookups by class id |
+| `ml/inference_worker.py` | TensorFlow predictor, timings, error responses |
+| `ml/preprocess.py` | resize and preprocessing shared by training and inference |
+| `ml/train.py` | two-stage VGG16 fine-tuning and the test report |
+| `ml/build_diseases_db.py` | builds `artifacts/diseases.db` from `ml/disease_info.json` |
+| `artifacts/` | model, class order, metadata, reports, guidance database |
+| `docs/` | architecture, verification, benchmarks, limits |
+
+The backend contract is three methods: queue an image, poll events, shut down.
+The bundled implementation owns a Python child process and a reader thread on
+its stdout. A second implementation can use ONNX Runtime, a worker pool or a
+remote service without touching the window; [docs/architecture.md](docs/architecture.md)
+states what it must provide.
 
 ## Verification
 
 ```sh
 cargo test --locked --all-targets
-.venv/bin/python -m pytest ml/tests -q
 cargo clippy --locked --all-targets -- -D warnings
+.venv/bin/python -m pytest ml/tests -q
 ```
 
 ```text
-cargo test --all-targets
-  5 unit tests passed
-  2 integration tests passed (real worker + model, 3.2 s)
-
-pytest ml/tests -q
-  9 passed, 3 skipped in 24.37 s
-  skip reason: "dataset not present" (PlantVillage images are not committed)
+cargo test: 11 unit tests and 2 integration tests passed
+pytest:     12 passed in 21.94s
+clippy:     no warnings
 ```
 
-CI runs a Rust job (build, clippy, unit tests, worker integration with explicit
-skip reporting) and an ML job that installs only Pillow, NumPy and pytest and
-runs `ml/tests/test_prepare.py`. TensorFlow is not installed in that job: worker
-tests need a dataset and model artifact the runner does not have.
-
-## Architecture
-
-| Path | Responsibility |
-|---|---|
-| `src/main.rs` | Window setup and optional image argument |
-| `src/app.rs` | egui UI, analysis state, guidance panel |
-| `src/worker.rs` | Worker subprocess, JSON-lines protocol, lifecycle and errors |
-| `ml/inference_worker.py` | Long-lived predictor, guidance lookup, error codes |
-| `ml/preprocess.py` | Shared resize and `preprocess_input` |
-| `ml/prepare_data.py` | Deduplication, stratified split manifest |
-| `ml/train.py` | Two-stage VGG16 fine-tuning |
-| `ml/build_diseases_db.py` | Builds `artifacts/diseases.db` |
-| `artifacts/` | Model, class order, metadata, reports, guidance database |
-| `tests/worker_integration.rs` | Drives the real worker and model |
-| `ml/tests/` | Image pipeline, split and protocol tests |
+The integration tests start the real worker and model. The held-out result is
+95.54% accuracy, macro F1 0.9501 and weighted F1 0.9558 on 3,095 images. That
+number comes from one evaluation recorded in `artifacts/test_report.json`;
+[docs/verification.md](docs/verification.md) describes the split, the training
+and the limit of the claim.
 
 ## Benchmarks
 
-### Model accuracy
+On this machine (Ryzen 7 7435HS, TensorFlow 2.21 on CPU, no CUDA runtime),
+20 requests per run through the same backend the window uses:
 
-Held-out test split from `artifacts/test_report.json` — 3,095 images, 15 classes,
-stratified 70/15/15 split with seed 42 (train 14,434 / val 3,095 / test 3,095):
-
-| Metric | Value |
+| Measure | Result |
 |---|---|
-| Accuracy | 0.9554 |
-| Macro F1 | 0.9501 |
-| Weighted F1 | 0.9558 |
+| Model total, p50 | 98.2 to 107.3 ms |
+| Forward pass, p50 | 97.0 to 105.9 ms |
+| Interface round trip, p50 | 99.7 to 108.5 ms |
+| Cold first request | 122.6 to 139.4 ms |
+| Worker start to ready | 2.00 to 2.07 s |
+| Window round trip, three runs | 120.7 to 131.3 ms |
 
-Per-class precision/recall and the confusion matrix are in
-`artifacts/test_report.json` and `artifacts/confusion_matrix.png`. Training used
-16 epochs (10 frozen-backbone + 6 fine-tuning `block5`), batch 32, balanced class
-weights, mixed float16, on a single RTX 4060 (`artifacts/metadata.json`).
-
-**This is a controlled-dataset result.** PlantVillage is lab-style single-leaf
-photography with uniform backgrounds; it contains near-duplicate photos beyond
-the exact copies that were dropped. The score does not describe field
-conditions.
-
-### Inference latency
-
-Worker round trip (JPEG decode, resize, forward pass, top-k, guidance lookup) on
-a synthetic 512×512 JPEG, 20 sequential requests after model load.
-
-- **Hardware:** AMD Ryzen 7 7435HS (8C/16T), no GPU available to TensorFlow, so
-  this is CPU inference.
-- **Methodology:** one request per line over the worker's stdin; timer from write
-  to the matching response line; model loaded once.
-- **Result:** min 101.9 ms, p50 113.4 ms, p90 120.9 ms, max 209.0 ms.
-
-The image is synthetic, not a real leaf; this measures the pipeline cost, not
-accuracy. A GPU-visible environment should be faster, but that is not measured.
-
-## Limitations
-
-- Trained on PlantVillage only: 15 classes across pepper, potato and tomato.
-  Other crops, nutrient deficiencies and pest damage are out of scope and will be
-  forced into one of the 15 classes.
-- Lab-style images: field photos, complex backgrounds and lighting shifts are not
-  represented in training or evaluation.
-- Near-duplicate images remain in the dataset beyond exact duplicates, so the
-  reported accuracy is optimistic even for PlantVillage-style input.
-- Guidance is curated from extension services and Egyptian institutions; it is
-  not a substitute for a local agronomist, and pesticide examples must follow the
-  locally registered label.
-- The dataset is not committed, so the split cannot be reproduced without
-  downloading PlantVillage; the committed manifest and reports are the record of
-  the run.
-- Inference is CPU-bound in environments without a visible GPU; there is no
-  batching, quantisation or ONNX path.
-- The worker is a subprocess with no sandboxing; it reads the image path it is
-  given.
-- Packaging is a cargo binary plus a Python virtualenv, not a single-file
-  installer.
-
-## What it does not do
-
-- A field-image test set and a field-condition accuracy report.
-- More crops and non-disease classes (deficiency, pest damage, unknown).
-- GPU/quantised inference path with measured latency.
-- Model versioning and an in-app "model not found" bootstrap.
-- A packaged release (AppImage / MSI) that bundles the worker environment.
-- Batch analysis of a folder with CSV export.
-- Per-prediction confidence calibration.
+The window adds about one 16 ms polling period. A run made while other builds
+shared the host reached a p50 of 198.8 ms; CPU contention moves the number by
+a factor of two. The commands, the full tables and the phase split are in
+[docs/benchmarks.md](docs/benchmarks.md).
 
 ## License
 
-MIT for the code. See [LICENSE](LICENSE). The bundled Inter font is covered by
-`assets/fonts/LICENSE-Inter.txt`; model weights derive from ImageNet-pretrained
-VGG16 and are distributed here for this project.
+MIT. See [LICENSE](LICENSE).
+
+Copyright (c) 2026 Mohamed Salahy.
+
+The bundled Inter font is covered by `assets/fonts/LICENSE-Inter.txt`. The
+sample leaf and the training data come from PlantVillage (Mohanty, Hughes and
+Salathé, 2016); `assets/samples/potato-late-blight.jpg` is included as a test
+input.
