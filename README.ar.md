@@ -1,5 +1,7 @@
 <div align="center">
 
+<p align="center"><img src="assets/brand/product.svg" alt="Verdant" width="64" height="64"></p>
+
 # Verdant
 
 **تحديد أمراض النبات من صور الأوراق داخل نافذة أصلية.**
@@ -210,6 +212,8 @@ CUDA)، عبر 20 طلبًا في كل تشغيل وبالطريق نفسه ال
 - لا يوجد مثبّت ولا تغليف: ثنائي Rust وبيئة Python منفصلة.
 - الإرشادات مرجع ثابت من خدمات إرشاد ومؤسسات مصرية، ويجب مطابقة المبيدات مع
   الملصق المسجل محليًا.
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/verdant/">Verdant</a> · part of <a href="https://sifr.is-a.dev">Sifr</a></sub></p>
 
 ## الترخيص
 
