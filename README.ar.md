@@ -163,6 +163,8 @@ selftest {"status":"ok","classes":15,"device":"cpu","round_trip_ms":120.739688,"
 ثانٍ أن يستخدم ONNX Runtime أو مجموعة عمال أو خدمة بعيدة دون تعديل النافذة،
 و`docs/architecture.md` يحدد ما يجب أن يقدّمه.
 
+الوثائق الأربع متاحة أيضًا بالعربية تحت [docs/ar/](docs/ar/).
+
 ## التحقق
 
 </div>

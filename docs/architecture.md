@@ -1,5 +1,7 @@
 # Architecture
 
+[English](architecture.md) | [العربية](ar/architecture.md)
+
 Verdant is a GPUI window that owns a model backend. The bundled backend is a
 long-lived Python process running TensorFlow; the window never loads a model
 and never blocks on inference. Treatment guidance lives in a SQLite database

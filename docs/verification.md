@@ -1,5 +1,7 @@
 # Verification
 
+[English](verification.md) | [العربية](ar/verification.md)
+
 Two test suites cover the code: Rust tests for the backend contract, protocol
 and guidance, and pytest for the Python worker and data pipeline. The model
 accuracy comes from a held-out split recorded in `artifacts/test_report.json`.

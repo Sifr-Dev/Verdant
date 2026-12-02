@@ -1,5 +1,7 @@
 # Limits
 
+[English](limits.md) | [العربية](ar/limits.md)
+
 Verdant is a study of a model behind a native window. These are the boundaries
 of what it does and what was verified.
 
