@@ -64,7 +64,7 @@ this crate.
 ```text
 $ .venv/bin/python -m pytest ml/tests -q
 ............                                                             [100%]
-12 passed in 21.94s
+12 passed in 25.67s
 ```
 
 The suite covers dataset preparation, duplicate detection, split manifests,
