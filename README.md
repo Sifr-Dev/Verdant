@@ -197,7 +197,7 @@ a factor of two. The commands, the full tables and the phase split are in
 
 MIT. See [LICENSE](LICENSE).
 
-Copyright (c) 2026 Mohamed Salahy.
+Copyright (c) 2026 Mohamed Salahi.
 
 The bundled Inter font is covered by `assets/fonts/LICENSE-Inter.txt`. The
 sample leaf and the training data come from PlantVillage (Mohanty, Hughes and
