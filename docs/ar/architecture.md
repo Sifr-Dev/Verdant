@@ -93,7 +93,7 @@ pub trait ModelBackend {
 الطلب:
 
 ```json
-{"id": 2, "type": "predict", "path": "/home/sifr/leaf.jpg", "top_k": 3}
+{"id": 2, "type": "predict", "path": "/srv/verdant/leaf.jpg", "top_k": 3}
 ```
 
 رسالة البدء:
@@ -110,7 +110,7 @@ pub trait ModelBackend {
 
 ```json
 {"id": 2, "type": "result",
- "path": "/home/sifr/Workspaces/sifr/repos/Verdant/assets/samples/potato-late-blight.jpg",
+ "path": "/srv/verdant/assets/samples/potato-late-blight.jpg",
  "original_size": {"width": 256, "height": 256},
  "predictions": [
    {"index": 3, "class": "Potato___Late_blight", "probability": 0.9999998807907104},
