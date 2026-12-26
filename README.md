@@ -123,7 +123,7 @@ selftest {"status":"ok","classes":15,"device":"cpu","round_trip_ms":120.739688,"
 The same request over the worker protocol:
 
 ```json
-{"id": 2, "type": "result", "path": "/home/sifr/Workspaces/sifr/repos/Verdant/assets/samples/potato-late-blight.jpg", "original_size": {"width": 256, "height": 256}, "predictions": [{"index": 3, "class": "Potato___Late_blight", "probability": 0.9999998807907104}, {"index": 7, "class": "Tomato_Late_blight", "probability": 1.263277482621561e-07}, {"index": 6, "class": "Tomato_Early_blight", "probability": 1.6843816272316126e-11}], "timings": {"decode_ms": 13.692526990780607, "preprocess_ms": 2.5069979892577976, "forward_ms": 137.04494200646877, "total_ms": 154.79279099963605}, "id": 2}
+{"id": 2, "type": "result", "path": "/srv/verdant/assets/samples/potato-late-blight.jpg", "original_size": {"width": 256, "height": 256}, "predictions": [{"index": 3, "class": "Potato___Late_blight", "probability": 0.9999998807907104}, {"index": 7, "class": "Tomato_Late_blight", "probability": 1.263277482621561e-07}, {"index": 6, "class": "Tomato_Early_blight", "probability": 1.6843816272316126e-11}], "timings": {"decode_ms": 13.692526990780607, "preprocess_ms": 2.5069979892577976, "forward_ms": 137.04494200646877, "total_ms": 154.79279099963605}, "id": 2}
 ```
 
 ![Treatment guidance for late blight with cited sources](assets/screenshot_guidance.png)
