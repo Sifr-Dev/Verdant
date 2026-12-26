@@ -191,7 +191,7 @@ shared the host reached a p50 of 198.8 ms; CPU contention moves the number by
 a factor of two. The commands, the full tables and the phase split are in
 [docs/benchmarks.md](docs/benchmarks.md).
 
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/verdant/">Verdant</a> · part of <a href="https://sifr.is-a.dev">Sifr</a></sub></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://salahi.dev/work/verdant">Verdant</a> · part of <a href="https://salahi.dev">Sifr</a></sub></p>
 
 ## License
 

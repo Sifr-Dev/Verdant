@@ -215,13 +215,13 @@ CUDA)، عبر 20 طلبًا في كل تشغيل وبالطريق نفسه ال
 - الإرشادات مرجع ثابت من خدمات إرشاد ومؤسسات مصرية، ويجب مطابقة المبيدات مع
   الملصق المسجل محليًا.
 
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/verdant/">Verdant</a> · part of <a href="https://sifr.is-a.dev">Sifr</a></sub></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://salahi.dev/work/verdant">Verdant</a> · part of <a href="https://salahi.dev">Sifr</a></sub></p>
 
 ## الترخيص
 
 MIT. راجع `LICENSE`.
 
-Copyright (c) 2026 Mohamed Salahy.
+Copyright (c) 2026 Mohamed Abdullah Salahi.
 
 خط Inter المرفق يخضع لـ `assets/fonts/LICENSE-Inter.txt`. صورة الورقة
 المرفقة وبيانات التدريب من PlantVillage (Mohanty وHughes وSalathé، 2016)،

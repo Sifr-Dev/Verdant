@@ -9,9 +9,6 @@ __pycache__/
 .direnv/
 .envrc.local
 
-# Local agent/tooling configuration
-.opencode/
-
 # Datasets (downloaded, never committed)
 data/raw/
 data/processed/
